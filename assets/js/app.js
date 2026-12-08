@@ -20,6 +20,84 @@
   updateMapLink('home-area', 'home-city', 'home-map-link');
   updateMapLink('filter-pickup-area', 'filter-city', 'fleet-map-link');
 
+  // Live city directory search is kept in the shared asset so it remains
+  // available even when browsers block page-level inline scripts.
+  const citySearch = $('#city-directory-search');
+  const cityGrid = $('#city-directory-grid');
+  const citySuggestions = $('#city-search-suggestions');
+  const cityEmpty = $('#city-no-results');
+  const cityStatus = $('#city-search-status');
+  if (citySearch && cityGrid && citySuggestions) {
+    const cityCards = $$('.city-directory-card', cityGrid);
+    const normalizeCity = (value) => String(value || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('en-IN').trim();
+    const filterCities = () => {
+      const query = normalizeCity(citySearch.value);
+      const matches = [];
+      cityCards.forEach((card) => {
+        const name = $('h2', card)?.textContent || '';
+        const state = $('.city-card-copy .eyebrow', card)?.textContent || '';
+        if (!query || normalizeCity(`${name} ${state} ${card.dataset.city}`).includes(query)) {
+          card.hidden = false;
+          if (query) matches.push({ card, name, state });
+        } else card.hidden = true;
+      });
+      if (cityEmpty) cityEmpty.classList.toggle('d-none', !query || matches.length > 0);
+      if (cityStatus) cityStatus.textContent = query
+        ? `${matches.length} ${matches.length === 1 ? 'city' : 'cities'} found for “${citySearch.value.trim()}”`
+        : `${cityCards.length} city guides ready to explore`;
+      citySuggestions.replaceChildren();
+      if (!query) {
+        citySuggestions.hidden = true;
+        citySearch.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      matches.slice(0, 7).forEach(({ card, name, state }) => {
+        const link = document.createElement('a');
+        link.href = card.href;
+        link.setAttribute('role', 'option');
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-location-dot';
+        icon.setAttribute('aria-hidden', 'true');
+        const copy = document.createElement('span');
+        const title = document.createElement('strong');
+        title.textContent = name;
+        const subtitle = document.createElement('small');
+        subtitle.textContent = state || 'India';
+        copy.append(title, subtitle);
+        link.append(icon, copy);
+        citySuggestions.append(link);
+      });
+      if (!matches.length) {
+        const note = document.createElement('div');
+        note.className = 'city-search-empty';
+        note.textContent = `No city found for “${citySearch.value.trim()}”. Try another city or state.`;
+        citySuggestions.append(note);
+      }
+      citySuggestions.hidden = false;
+      citySearch.setAttribute('aria-expanded', 'true');
+    };
+    citySearch.addEventListener('input', filterCities);
+    citySearch.addEventListener('search', filterCities);
+    citySearch.addEventListener('focus', () => { if (citySearch.value.trim()) filterCities(); });
+    citySearch.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        citySuggestions.hidden = true;
+        citySearch.setAttribute('aria-expanded', 'false');
+      } else if (event.key === 'Enter' && !citySuggestions.hidden) {
+        const first = $('a', citySuggestions);
+        if (first) { event.preventDefault(); first.click(); }
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.city-search-wrap')) {
+        citySuggestions.hidden = true;
+        citySearch.setAttribute('aria-expanded', 'false');
+      }
+    });
+    if (citySearch.value.trim()) filterCities();
+  }
+
   // Release the preloader as soon as HTML is ready, not after remote images finish loading.
   let preloaderDone = false;
   const finishPreloader = () => {

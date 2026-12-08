@@ -103,3 +103,4 @@ html[data-theme="light"] .city-directory-card b{color:#394653}
 /* High contrast native calendar buttons on dark Home and Fleet trip fields. */
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer}input[type="datetime-local"],input[type="date"]{color-scheme:dark}
 .pickup-map-link{display:inline-flex;align-items:center;gap:.35rem;margin-top:.35rem;color:#cbd2dc;font-size:.68rem;line-height:1.2;text-decoration:none;white-space:nowrap}.pickup-map-link:hover{color:#fff}
+.city-directory-search{padding-right:54px!important}.city-search-submit{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:6px;background:linear-gradient(135deg,#f2f4f7,#aeb8c4);color:#171b20;transition:transform .2s,box-shadow .2s}.city-search-submit:hover{transform:translateX(2px);box-shadow:0 0 16px #dce4ef44}
