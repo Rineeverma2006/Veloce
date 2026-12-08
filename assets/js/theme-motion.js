@@ -1,20 +1,7 @@
 (() => {
   const root = document.documentElement;
-  const button = document.getElementById('theme-toggle');
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const setTheme = (theme) => {
-    const selected = theme === 'light' ? 'light' : 'dark';
-    root.dataset.theme = selected;
-    try { localStorage.setItem('veloce-theme', selected); } catch (_) {}
-    if (button) {
-      const light = selected === 'light';
-      button.innerHTML = `<i class="fa-solid fa-${light ? 'moon' : 'sun'}"></i>`;
-      button.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
-      button.title = light ? 'Switch to dark theme' : 'Switch to light theme';
-    }
-  };
-  setTheme(root.dataset.theme || 'dark');
-  button?.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  root.dataset.theme = 'dark';
+  try { localStorage.removeItem('veloce-theme'); } catch (_) {}
 
   if (prefersReduced || !window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);

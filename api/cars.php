@@ -4,7 +4,7 @@ require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includ
 
 $q=trim((string)($_GET['q']??''));$type=trim((string)($_GET['type']??''));$transmission=trim((string)($_GET['transmission']??''));
 $fuel=trim((string)($_GET['fuel']??''));$seats=(int)($_GET['seats']??0);$max=max(0,(float)($_GET['max_price']??100000));
-$sort=(string)($_GET['sort']??'featured');$cityId=(int)($_GET['city']??0);$hostRating=max(0,min(5,(float)($_GET['host_rating']??0)));
+$sort=(string)($_GET['sort']??'price_asc');$cityId=(int)($_GET['city']??0);$hostRating=max(0,min(5,(float)($_GET['host_rating']??0)));
 $delivery=($_GET['delivery']??'')==='1';$rentalType=(string)($_GET['rental_type']??'daily');
 $start=trim((string)($_GET['start_at']??''));$end=trim((string)($_GET['end_at']??''));
 if(($start!==''||$end!=='')&&(!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$start)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$end)||$end<=$start||strtotime($start)<time()))json_out(['html'=>'','count'=>0,'message'=>'Set a valid future trip start and end time.'],422);
@@ -35,7 +35,7 @@ if($start!==''){
  $sql.=' AND NOT EXISTS(SELECT 1 FROM car_blackout_dates z WHERE z.car_id=c.id AND z.starts_at<? AND z.ends_at>?)';array_push($params,$endSql,$startSql);
 }
 $order=['price_asc'=>'c.daily_rate ASC','price_desc'=>'c.daily_rate DESC','rating'=>'car_rating DESC,c.daily_rate ASC','distance'=>$cityId>0?'CASE WHEN ci.id=? THEN 0 WHEN ci.id IS NULL THEN 1 ELSE 2 END,c.daily_rate ASC':'c.daily_rate ASC','name'=>'b.name,c.model','featured'=>'c.featured DESC,car_rating DESC,c.id'];
-$sql.=' ORDER BY '.($order[$sort]??$order['featured']);if($sort==='distance'&&$cityId>0)$params[]=$cityId;
+$sql.=' ORDER BY '.($order[$sort]??$order['price_asc']);if($sort==='distance'&&$cityId>0)$params[]=$cityId;
 $sql.=' LIMIT 60';$stmt=db()->prepare($sql);$stmt->execute($params);$cars=$stmt->fetchAll();
 $favorites=[];if($uid=(int)(current_user()['id']??0)){$fav=db()->prepare('SELECT car_id FROM wishlist WHERE user_id=?');$fav->execute([$uid]);$favorites=array_map('intval',array_column($fav->fetchAll(),'car_id'));}
 ob_start();foreach($cars as $car):$saved=in_array((int)$car['id'],$favorites,true);?>

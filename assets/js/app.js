@@ -18,6 +18,18 @@
   document.addEventListener('DOMContentLoaded', finishPreloader, { once: true });
   setTimeout(finishPreloader, 1400);
 
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download') || prefersReducedMotion) return;
+    const target = new URL(link.href, location.href);
+    if (target.origin !== location.origin || target.pathname !== location.pathname || target.search === location.search || target.hash) return;
+    const veil = $('#cloud-transition');
+    if (!veil || veil.classList.contains('active')) return;
+    event.preventDefault();
+    try { sessionStorage.setItem('veloce-cloud-arrive', '1'); } catch (_) {}
+    veil.classList.add('active');
+    setTimeout(() => { location.assign(target.href); }, 520);
+  });
   window.addEventListener('scroll', () => $('.site-nav')?.classList.toggle('scrolled', scrollY > 35), { passive: true });
   if (window.AOS) AOS.init({ duration: 800, once: true, offset: 60 });
   if (window.gsap && !prefersReducedMotion) {
@@ -67,7 +79,7 @@
         fuel: $('#filter-fuel')?.value || '',
         seats: $('#filter-seats')?.value || '',
         max_price: $('#filter-price')?.value || '100000',
-        sort: $('#filter-sort')?.value || 'featured',
+        sort: $('#filter-sort')?.value || 'price_asc',
         city: $('#filter-city')?.value || '',
         start_at: $('#filter-start-at')?.value || '',
         end_at: $('#filter-end-at')?.value || '',

@@ -22,6 +22,10 @@ A college-ready PHP 8 / MySQL car rental project with a cinematic dark interface
 - PHP extensions: `pdo_mysql`, `fileinfo` (for uploads), `mbstring`.
 - Optional Python 3.9+ for utilities; network access is needed for CDN fonts, scripts and remote Unsplash images.
 
+## India-market fleet and photos
+
+The starter database now adds 52 more India-market car variants across Maruti Suzuki, Tata, Mahindra, Hyundai, Kia, Toyota, Honda, MG, Skoda, Volkswagen, Renault, and Nissan. CarWale gallery CDN photos are mapped per model in `config/car_images.php`; each entry also records its source gallery for attribution. Other cars use the existing varied photo fallback catalog. Fleet recommendations default to price: low to high.
+
 ## XAMPP setup
 
 1. Copy this folder into `C:\xampp\htdocs\car-rental` (or the WAMP `www` directory).
