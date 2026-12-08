@@ -71,9 +71,9 @@ python python/invoice_generator.py 1 invoices/trip.html
 
 ## Vercel deployment
 
-The root `Dockerfile` and `Caddyfile` package the PHP site with FrankenPHP for Vercel's Container preset. Deploy with a signed-in Vercel CLI account (`npx vercel deploy --prod`). Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` and (if required) `DB_SSL_CA` in Vercel project environment variables, then import `database/car_rental.sql` into a reachable MySQL-compatible database. Do not use the XAMPP database on `localhost` for a hosted deployment.
+The root `Dockerfile` and `Caddyfile` package the PHP site with FrankenPHP for Vercel's Container preset. It starts an isolated MariaDB server and imports both SQL files at container startup, so the preview can be opened without a separate database account. Do not use the XAMPP database on `localhost` for a hosted deployment.
 
-Sessions are stored in the configured database so sign-ins can survive container instances. Vercel containers do not provide durable local files: profile licence and admin car-image uploads need persistent object storage before relying on those uploads in production. The hosted runtime also needs a Vercel account and a reachable external database; the local XAMPP database remains separate.
+The Vercel demo database and uploaded verification documents are ephemeral; Vercel may replace or scale containers, which resets or separates demo data. This setup is for opening and trying the coursework site, not production bookings. Use XAMPP for durable local data, or replace the embedded database with a managed MySQL service and persistent private object storage before relying on hosted accounts and uploads.
 
 ## Images and assets
 
