@@ -24,8 +24,8 @@ if($type!==''){$sql.=' AND ca.name=?';$params[]=$type;}
 if($transmission!==''){$sql.=' AND c.transmission=?';$params[]=$transmission;}
 if($fuel!==''){$sql.=' AND c.fuel_type=?';$params[]=$fuel;}
 if($seats>0){$sql.=' AND c.seats>=?';$params[]=$seats;}
-if($cityId>0){$sql.=' AND (l.city_id=? OR l.id IS NULL)';$params[]=$cityId;}
-$pickupArea=trim((string)($_GET['pickup_area']??''));if($pickupArea!==''){$sql.=' AND (pa.name LIKE ? OR ci.name LIKE ? OR l.id IS NULL)';array_push($params,'%'.$pickupArea.'%','%'.$pickupArea.'%');}
+if($cityId>0){$sql.=' AND l.city_id=?';$params[]=$cityId;}
+$pickupArea=trim((string)($_GET['pickup_area']??''));if($pickupArea!==''){$sql.=' AND (pa.name LIKE ? OR ci.name LIKE ?)';array_push($params,'%'.$pickupArea.'%','%'.$pickupArea.'%');}
 if($hostRating>0){$sql.=' AND COALESCE(h.rating,0)>=?';$params[]=$hostRating;}
 if($delivery)$sql.=' AND COALESCE(l.delivery_fee,0)>0';
 if($start!==''){

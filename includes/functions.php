@@ -59,7 +59,17 @@ function audit_event(string $action,string $entityType,?int $entityId=null,array
     try{$q=db()->prepare('INSERT INTO audit_logs(actor_user_id,actor_admin_id,action,entity_type,entity_id,details_json,ip_address) VALUES(?,?,?,?,?,?,?)');
         $q->execute([current_user()['id']??null,$_SESSION['admin']['id']??null,$action,$entityType,$entityId,$details?json_encode($details,JSON_UNESCAPED_SLASHES):null,request_ip_binary()]);}catch(Throwable $e){error_log('Audit event failed: '.$e->getMessage());}
 }
-function car_image(array $c,int $i=0):string{if(!empty($c['image_url']))return $c['image_url'];$a=['photo-1503376780353-7e6692767b70','photo-1492144534655-ae79c964c9d7','photo-1552519507-da3b142c6e3d','photo-1549317661-bd32c8ce0db2','photo-1511919884226-fd3cad34687c','photo-1503736334956-4c8f8e92946d','photo-1489824904134-891ab64532f1','photo-1533473359331-0135ef1b58bf','photo-1606300605158-684f9d9a89b8','photo-1564379905581-4d1322edd283','photo-1714225317039-d685f0e1cd38','photo-1777755259294-14e60d6c4352','photo-1564844215058-149dcedd814c'];$id=(int)($c['id']??0);$index=$id>0?$id-1:$i;return 'https://images.unsplash.com/'.$a[$index%count($a)].'?auto=format&fit=crop&w=1000&q=85';}
+function car_image(array $c,int $i=0):string{
+    if(!empty($c['image_url']))return (string)$c['image_url'];
+    // The Indian models use individual gallery photos, not a repeated generic car image.
+    static $modelPhotos=null;
+    if($modelPhotos===null)$modelPhotos=require __DIR__.'/../config/car_images.php';
+    $model=(string)($c['model']??'');
+    if(isset($modelPhotos[$model]['src']))return $modelPhotos[$model]['src'];
+    $a=['photo-1503376780353-7e6692767b70','photo-1492144534655-ae79c964c9d7','photo-1552519507-da3b142c6e3d','photo-1549317661-bd32c8ce0db2','photo-1511919884226-fd3cad34687c','photo-1503736334956-4c8f8e92946d','photo-1489824904134-891ab64532f1','photo-1533473359331-0135ef1b58bf','photo-1606300605158-684f9d9a89b8','photo-1564379905581-4d1322edd283','photo-1714225317039-d685f0e1cd38','photo-1777755259294-14e60d6c4352','photo-1564844215058-149dcedd814c'];
+    $id=(int)($c['id']??0);$index=$id>0?$id-1:$i;
+    return 'https://images.unsplash.com/'.$a[$index%count($a)].'?auto=format&fit=crop&w=1000&q=85';
+}
 function category_image(array $category,int $i=0):string{if(!empty($category['image_url']))return (string)$category['image_url'];$photos=['photo-1606300605158-684f9d9a89b8','photo-1564844215058-149dcedd814c','photo-1552519507-da3b142c6e3d','photo-1777755259294-14e60d6c4352','photo-1564379905581-4d1322edd283','photo-1714225317039-d685f0e1cd38'];$types=['Sedan'=>0,'SUV'=>1,'Coupe'=>2,'Sports'=>3,'Electric'=>4,'Hatchback'=>5];$slot=$types[$category['name']??'']??($i%count($photos));return 'https://images.unsplash.com/'.$photos[$slot].'?auto=format&fit=crop&w=900&q=85';}
 function json_out(array $d,int $s=200):never{http_response_code($s);header('Content-Type: application/json; charset=utf-8');echo json_encode($d,JSON_UNESCAPED_SLASHES);exit;}
 function days_between(string $a,string $b):int{return max(1,(int)(new DateTimeImmutable($a))->diff(new DateTimeImmutable($b))->days);}

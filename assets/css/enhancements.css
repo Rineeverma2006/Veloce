@@ -34,6 +34,54 @@ html[data-theme="light"] .footer{background:#e3e7eb;color:#20262d}
 html[data-theme="light"] .footer a,html[data-theme="light"] .footer h6{color:#20262d}
 html[data-theme="light"] .hero-content>p{color:#f1f3f5}
 html[data-theme="light"] .hero-photo{filter:brightness(.55) saturate(.78)}
+/* Destination tiles use inline dark gradients for the dark theme; switch their surface too. */
+html[data-theme="light"] .city-directory-card{background:linear-gradient(145deg,#fff,#edf0f3)!important;color:#171b20;border-color:#1b273226;box-shadow:0 12px 32px #1d28320c}
+html[data-theme="light"] .city-directory-card .eyebrow,html[data-theme="light"] .city-directory-meta{color:#4b5662}
+html[data-theme="light"] .city-directory-card h2{color:#171b20}
+html[data-theme="light"] .city-directory-card b{color:#35414d}
+html[data-theme="light"] .city-directory-card:hover{border-color:#65707d88;box-shadow:0 18px 38px #1d28321c}
+
+/* Keep the fleet search controls calm and readable in both themes. */
+.fleet-search-bar{background:linear-gradient(145deg,#171b22e8,#0f1218e8)!important;border:1px solid #cbd2dc20!important;box-shadow:0 14px 34px #0003}
+.fleet-search-bar label{color:#dce0e5}
+.fleet-search-bar input,.fleet-search-bar select{width:100%;min-width:0;min-height:44px;padding:.65rem .75rem;background:#0b0e13;color:#f3f5f7;border:1px solid #cbd2dc2e;border-radius:8px;outline:none}
+.fleet-search-bar input:focus,.fleet-search-bar select:focus{border-color:#cbd2dcaa;box-shadow:0 0 0 3px #cbd2dc16}
+.fleet-layout{align-items:start}
+.fleet-layout>.filter-panel{position:sticky;top:100px;max-height:calc(100vh - 120px);overflow:auto}
+.trip-policy{margin-top:20px}
+.trip-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.trip-policy-grid>div{min-width:0;display:flex;flex-direction:column;gap:7px;padding:15px;background:#ffffff08;border:1px solid var(--line);border-radius:12px}
+.trip-policy-grid>div span{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+.trip-policy-grid>div strong{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.moment-intro h2{white-space:nowrap}
+.trip-location-section{padding-top:34px}
+.location-demo{position:relative;min-height:380px;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:linear-gradient(125deg,#171b22,#0b0e14);isolation:isolate}
+.location-demo:before{content:"";position:absolute;inset:-15%;z-index:-1;background:radial-gradient(ellipse at 50% 50%,#cbd2dc22,transparent 47%),linear-gradient(90deg,transparent 49.8%,#dfe5ef12 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#dfe5ef12 50%,transparent 50.2%);background-size:auto,64px 64px,64px 64px;transform:rotate(-12deg) scale(1.25)}
+.location-road{position:absolute;left:8%;right:8%;top:48%;height:4px;border-top:2px dashed #cbd2dc99;transform:rotate(-12deg);filter:drop-shadow(0 0 8px #cbd2dc66)}
+.location-pin{position:absolute;left:62%;top:38%;width:52px;height:52px;display:grid;place-items:center;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#e1e5e9;color:#14171b;box-shadow:0 0 0 10px #cbd2dc17,0 0 38px #cbd2dc6b;animation:location-pulse 2.3s ease-in-out infinite}
+.location-pin i{transform:rotate(45deg)}
+.location-map-label{position:absolute;left:22px;bottom:20px;padding:10px 14px;border:1px solid #fff2;border-radius:10px;background:#080b10c9;color:#edf0f3;font-size:11px;backdrop-filter:blur(10px)}
+.location-map-label span{display:block;color:#b7bec7;font-size:9px;letter-spacing:1.4px;margin-top:3px}
+@keyframes location-pulse{50%{box-shadow:0 0 0 18px #cbd2dc0a,0 0 50px #cbd2dc99;transform:rotate(-45deg) translateY(-5px)}}
+html[data-theme="light"] .fleet-search-bar{background:linear-gradient(145deg,#fff,#edf0f3)!important;border-color:#1b273226!important;box-shadow:0 14px 36px #1d28320b}
+html[data-theme="light"] .fleet-search-bar label{color:#20262d}
+html[data-theme="light"] .fleet-search-bar input,html[data-theme="light"] .fleet-search-bar select{background:#fff;color:#171b20;border-color:#1b273244}
+html[data-theme="light"] .trip-policy-grid>div{background:#f4f6f8;border-color:#1b273220}
+html[data-theme="light"] .trip-policy-grid>div span{color:#4b5662}
+html[data-theme="light"] .moment-intro h2{color:#20262d}
+html[data-theme="light"] .location-demo{background:linear-gradient(125deg,#e6e9ed,#f7f8fa);border-color:#1b273226}
+html[data-theme="light"] .location-demo:before{background:radial-gradient(ellipse at 50% 50%,#49546120,transparent 47%),linear-gradient(90deg,transparent 49.8%,#25313d14 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#25313d14 50%,transparent 50.2%);background-size:auto,64px 64px,64px 64px}
+@media(max-width:800px){.fleet-layout>.filter-panel{position:static;max-height:none}.moment-intro h2{white-space:normal}.trip-policy-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.trip-policy-grid{grid-template-columns:1fr}.location-demo{min-height:290px}}
 .hero-beam{background:radial-gradient(ellipse,#e6edf533 0%,#c8cdd318 32%,transparent 70%);animation:beam-drift 5.5s ease-in-out infinite alternate;mix-blend-mode:screen}
 .hero-photo{animation-duration:13s}
 @media(prefers-reduced-motion:reduce){.hero-beam{animation:none}}
+
+.search-dock form{grid-template-columns:minmax(140px,1.1fr) minmax(145px,1fr) minmax(165px,1.15fr) minmax(165px,1.15fr) minmax(130px,.9fr) 58px}.search-dock .search-submit{grid-column:auto;min-height:58px}.search-dock select,.search-dock input{max-width:100%}.location-demo{display:block;text-decoration:none;cursor:pointer}.location-demo:hover .location-pin{filter:brightness(1.08)}@media(max-width:1050px){.search-dock form{grid-template-columns:repeat(3,minmax(0,1fr))}.search-dock .trip-type-tabs{grid-column:1/-1}.search-dock .search-submit{min-height:50px}}@media(max-width:620px){.search-dock form{grid-template-columns:1fr 1fr}.search-dock .search-field{padding:14px}.search-dock .search-submit{grid-column:1/-1}.trip-type-tabs{max-width:100%}}
+
+/* Destination cards keep readable text and their landmark photography in both themes. */
+html[data-theme="light"] .city-directory-card{background:#fff;color:#171b20;border-color:#20283324;box-shadow:0 12px 35px #1018200a}
+html[data-theme="light"] .city-directory-card .city-card-copy h2{color:#171b20}
+html[data-theme="light"] .city-directory-card .city-directory-meta{color:#59636f}
+html[data-theme="light"] .city-directory-card .eyebrow{color:#59636f}
+html[data-theme="light"] .city-directory-card b{color:#394653}

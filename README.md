@@ -12,6 +12,7 @@ A college-ready PHP 8 / MySQL car rental project with a cinematic dark interface
 - PDO prepared statements, password hashing, session ID regeneration, CSRF-protected state-changing forms, escaping, role gates and upload size/type helper framework.
 - Python MySQL seeder and separate printable HTML invoice generator.
 - India-focused platform phase: searchable 100+ city directory, 50+ airport landing records, verified host/car onboarding and manual admin review, renter/co-driver verification linkage, city-level ratings, and booking date/pickup modification with availability and price recalculation.
+- Destination directory: city cards show landmark photography (including Gateway of India, India Gate and Indore Rajwada), and city pages include a local itinerary note, airport links, current listing availability and verified guest reviews. Where a Commons image has moved, the page attempts to load that city's own Wikipedia lead image. Cities without completed-trip reviews show an honest first-review prompt instead of invented ratings.
 - Global fleet search in the navigation, saved dark/light themes, and motion-aware text/image reveals across the site. The login page uses an animated automotive background instead of a steering-wheel graphic.
 - Silver graphite palette, moving highway hero, cloud wipes between pages and sections, animated sign-in, GSAP heading reveals, ScrollTrigger parallax/counters, Swiper vehicle slider, marquees and reduced-motion support.
 
@@ -80,7 +81,7 @@ The Vercel demo database and uploaded verification documents are ephemeral; each
 
 ## Images and assets
 
-Car and travel photos are referenced from Unsplash and documented in `assets/images.json`. This keeps the submission light; a network connection is needed to display them. Replace these URLs with appropriately licensed local images in `assets/img` for an offline presentation. Car image URLs may also be set in the `cars.image_url` database field. Fonts and the Bootstrap, Font Awesome, GSAP, ScrollTrigger, Swiper, jQuery and AOS libraries use public CDN links.
+Car and travel photos are referenced from Unsplash and documented in `assets/images.json`. Indian car model photos are mapped in `config/car_images.php`; destination landmarks are mapped in `config/city_content.php` and linked to their Wikimedia Commons file pages. A network connection is needed for remote images and fonts. For an offline presentation, replace these URLs with locally licensed images in `assets/img`. City cards use a city-specific Wikipedia lead-image fallback if a Commons file is unavailable. Fonts and the Bootstrap, Font Awesome, GSAP, ScrollTrigger, Swiper, jQuery and AOS libraries use public CDN links.
 
 ## Folder guide
 
