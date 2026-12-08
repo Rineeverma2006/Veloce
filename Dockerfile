@@ -10,5 +10,5 @@ RUN chmod +x /usr/local/bin/veloce-entrypoint /usr/local/bin/veloce-build-demo-d
     && /usr/local/bin/veloce-build-demo-db
 
 ENV PORT=80 DB_HOST=127.0.0.1 DB_PORT=3306 DB_SOCKET=/run/mysqld/mysqld.sock DB_NAME=car_rental DB_USER=root DB_PASS= PRIVATE_UPLOAD_DIR=/tmp/veloce-private
-CMD ["/usr/local/bin/veloce-entrypoint"]
+ENTRYPOINT ["/usr/local/bin/veloce-entrypoint"]
 
