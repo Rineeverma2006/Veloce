@@ -11,7 +11,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         }$err='Those details did not match an active account.';
     }
 }
-$loginCar=db()->query("SELECT c.*,b.name brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.status='available' ORDER BY c.featured DESC LIMIT 1")->fetch();
+$loginCar=db()->query("SELECT c.*,b.name brand_name FROM cars c JOIN brands b ON b.id=c.brand_id WHERE c.status='available' ORDER BY (c.id=1) ASC,c.featured DESC,c.id DESC LIMIT 1")->fetch();
 ?>
 <section class="section login-section"><div class="container login-layout">
 <div class="login-visual" style="--login-car:url('<?=e(car_image($loginCar??[]))?>')"><div class="eyebrow">THE ROAD IS YOURS</div><h1>Good to have<br>you <em>back.</em></h1><p>Your next great drive is only a few details away.</p><div class="login-car-caption"><span>FEATURED DRIVE</span><b><?=e(($loginCar['brand_name']??'VELOCE').' '.($loginCar['model']??''))?></b><i>DISCOVER THE FLEET · INDIA</i></div></div>
