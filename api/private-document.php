@@ -13,6 +13,8 @@ if(!empty($_SESSION['admin']['id'])){
     $sql=match($kind){'driver'=>"SELECT $field FROM driver_verifications WHERE id=? AND user_id=?",'host'=>"SELECT k.$field FROM host_kyc k JOIN hosts h ON h.id=k.host_id WHERE k.id=? AND h.user_id=?",'car'=>"SELECT d.$field FROM car_documents d JOIN host_car_listings l ON l.car_id=d.car_id JOIN hosts h ON h.id=l.host_id WHERE d.id=? AND h.user_id=?",'car_photo'=>"SELECT p.$field FROM car_photos p JOIN host_car_listings l ON l.car_id=p.car_id JOIN hosts h ON h.id=l.host_id WHERE p.id=? AND h.user_id=?",'trip_photo'=>"SELECT p.$field FROM trip_photos p JOIN trip_checklists t ON t.id=p.checklist_id JOIN bookings b ON b.id=t.booking_id LEFT JOIN host_car_listings l ON l.car_id=b.car_id LEFT JOIN hosts h ON h.id=l.host_id WHERE p.id=? AND (b.user_id=? OR h.user_id=?)"};
     if($kind==='trip_photo'){$q=db()->prepare($sql);$q->execute([$id,$uid,$uid]);}elseif($sql){$q=db()->prepare($sql);$q->execute([$id,$uid]);}if(isset($q))$authorizedKey=$q->fetchColumn();
 }
-$file=private_upload_file((string)$authorizedKey);if(!$file){http_response_code(404);exit('Document not found.');}
-$mime=(new finfo(FILEINFO_MIME_TYPE))->file($file);if(!in_array($mime,['image/jpeg','image/png','image/webp'],true)){http_response_code(415);exit('Unsupported document type.');}
-header('Content-Type: '.$mime);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, no-store, max-age=0');header('Content-Disposition: inline; filename="verification-document"');readfile($file);
+$blob=private_upload_blob((string)$authorizedKey);
+if($blob){$mime=$blob['mime_type'];$contents=$blob['contents'];}
+else{$file=private_upload_file((string)$authorizedKey);if(!$file){http_response_code(404);exit('Document not found.');}$mime=(new finfo(FILEINFO_MIME_TYPE))->file($file);$contents=null;}
+if(!in_array($mime,['image/jpeg','image/png','image/webp'],true)){http_response_code(415);exit('Unsupported document type.');}
+header('Content-Type: '.$mime);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, no-store, max-age=0');header('Content-Disposition: inline; filename="verification-document"');if($contents!==null)echo $contents;else readfile($file);

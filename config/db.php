@@ -28,10 +28,23 @@ function db(): PDO {
             PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES=>false,
         ];
-        $ca=getenv('DB_SSL_CA');
-        if ($ca && defined('PDO::MYSQL_ATTR_SSL_CA')) {
-            $options[PDO::MYSQL_ATTR_SSL_CA]=$ca;
+        $localHosts=['localhost','127.0.0.1','::1'];
+        $isLocal=in_array(strtolower($host),$localHosts,true)||$socket!=='';
+        $sslMode=strtolower(getenv('DB_SSL_MODE')?:($isLocal?'disabled':'verify'));
+        if(!$isLocal&&APP_ENV==='production'&&$sslMode!=='verify'){
+            throw new RuntimeException('Remote production MySQL must use DB_SSL_MODE=verify.');
+        }
+        if($sslMode==='verify'){
+            if(!defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'))throw new RuntimeException('PDO MySQL TLS verification is unavailable; enable pdo_mysql.');
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT]=true;
+            $ca=getenv('DB_SSL_CA')?:'';
+            if($ca!==''){
+                if(!is_file($ca))throw new RuntimeException('DB_SSL_CA does not point to a readable certificate file.');
+                if(!defined('PDO::MYSQL_ATTR_SSL_CA'))throw new RuntimeException('PDO MySQL CA configuration is unavailable.');
+                $options[PDO::MYSQL_ATTR_SSL_CA]=$ca;
+            }
+        }elseif($sslMode!=='disabled'){
+            throw new RuntimeException('DB_SSL_MODE must be verify or disabled.');
         }
         $dsn=$socket!==''?"mysql:unix_socket=$socket;dbname=$name;charset=utf8mb4":"mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4";
         $pdo=new PDO($dsn,$user,$pass,$options);

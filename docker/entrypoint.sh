@@ -6,6 +6,13 @@ chown -R mysql:mysql /run/mysqld /var/lib/mysql
 mkdir -p /tmp/veloce-private
 chown -R www-data:www-data /tmp/veloce-private
 
+# If DB_HOST names a remote MySQL-compatible service, use it directly. This is
+# required for durable data on Vercel, where local function files are temporary.
+db_host="${DB_HOST:-127.0.0.1}"
+if [ -z "${DB_SOCKET:-}" ] && [ "$db_host" != "127.0.0.1" ] && [ "$db_host" != "localhost" ] && [ "$db_host" != "::1" ]; then
+  exec frankenphp run --config /etc/caddy/Caddyfile
+fi
+
 # The seed database is baked into the Vercel image; startup only launches it.
 mariadbd --user=mysql --datadir=/var/lib/mysql --bind-address=127.0.0.1 --port=3306 --socket=/run/mysqld/mysqld.sock >/tmp/veloce-mariadb.log 2>&1 &
 

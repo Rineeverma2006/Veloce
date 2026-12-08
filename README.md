@@ -39,6 +39,14 @@ The starter database now adds 52 more India-market car variants across Maruti Su
 
 If another local service already occupies port `3306`, change XAMPP's MySQL port and set the same value in `.env` as `DB_PORT`. Open the project at `http://localhost/car-rental/` when it is placed under XAMPP's `htdocs` folder.
 
+### Persistent database for the public Vercel deployment
+
+The included Vercel Docker image can run its seeded MariaDB for a classroom preview, but that database lives inside a serverless container and is not durable shared storage. For a site whose accounts/bookings must survive restarts and scale across instances, create a remote MySQL-compatible database (for example, TiDB Cloud Starter), then import `database/car_rental.sql` followed once by `database/platform_foundation.sql` into that hosted database.
+
+In Vercel → Project → Settings → Environment Variables, configure these for **Production** (and Preview if you use previews): `APP_ENV=production`, `DB_HOST=<database host>`, `DB_PORT=<database port>`, `DB_NAME=<database name>`, `DB_USER=<database username>`, `DB_PASS=<database password>`, `DB_SOCKET=` (empty), `DB_SSL_MODE=verify`, and `DB_SSL_CA=/etc/ssl/cert.pem` when the provider supplies a CA bundle. Keep all database passwords private. With a non-local `DB_HOST`, the container skips its bundled demo MariaDB and PDO verifies TLS to the hosted database. Redeploy after setting the variables.
+
+The code intentionally does not create a hosted database or enable paid usage billing. A free-tier quota can pause database connections when it is exhausted; check the provider’s current limits and backups before treating the deployment as a real rental business. For remote production DBs, private verification, vehicle and trip images are stored as access-controlled database blobs automatically (or set `PRIVATE_UPLOAD_MODE=database`); local XAMPP uses `PRIVATE_UPLOAD_DIR` outside the web root. The `api/health.php` endpoint reports whether a database is connected and whether it is external; it does not expose credentials. Existing databases can add the upload table by importing `database/migrations/2026_12_private_upload_blobs.sql` once.
+
 You can also use PHP's built-in web server for local development when MySQL/MariaDB is already running: open a terminal in the project directory and run `php -S 127.0.0.1:8000`, then visit `http://127.0.0.1:8000`. Restart the terminal after installing PHP if the `php` command is not yet available on PATH.
 
 The live fleet and all booking estimates use Indian rupees (₹), grouped with Indian digit formatting. The local XAMPP database includes Indian-market cars and keeps the demo GST estimate at 18%.

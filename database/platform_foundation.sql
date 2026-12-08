@@ -2,6 +2,16 @@
 -- Import database/car_rental.sql first, then import this file. This is additive.
 USE car_rental;
 
+-- Private verification, listing and trip photos can be stored as DB blobs on
+-- serverless deployments, while local XAMPP continues to use private files.
+CREATE TABLE IF NOT EXISTS private_upload_blobs (
+  storage_key VARCHAR(255) NOT NULL PRIMARY KEY,
+  mime_type ENUM('image/jpeg','image/png','image/webp') NOT NULL,
+  contents MEDIUMBLOB NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_private_upload_created(created_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS roles (
   id TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(32) NOT NULL UNIQUE,
