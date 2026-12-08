@@ -87,4 +87,5 @@ return [
     'Kiger RXZ' => ['src' => 'https://imgd.aeplcdn.com/640x480/n/cw/ec/208550/kiger-exterior-right-front-three-quarter-30.png?isig=0&q=85', 'source' => 'https://www.carwale.com/renault-cars/kiger/images/'],
     'Triber RXZ' => ['src' => 'https://imgd.aeplcdn.com/640x480/n/cw/ec/199767/triber-exterior-right-front-three-quarter-44.png?isig=0&q=85', 'source' => 'https://www.carwale.com/renault-cars/triber/images/'],
     'Magnite Tekna+' => ['src' => 'https://imgd.aeplcdn.com/640x480/n/cw/ec/173325/magnite-exterior-right-front-three-quarter-46.jpeg?isig=0&q=85', 'source' => 'https://www.carwale.com/nissan-cars/magnite/images/'],
+    '911 Carrera' => ['src' => 'https://imgd.aeplcdn.com/640x480/n/cw/ec/39232/911-exterior-right-front-three-quarter-154385.png?isig=0&q=85', 'source' => 'https://www.carwale.com/porsche-cars/911/images/'],
 ];
