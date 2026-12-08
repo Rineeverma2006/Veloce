@@ -11,6 +11,7 @@ function deliver_otp(string $channel,string $destination,string $code):bool {
 }
 
 function create_otp_challenge(?int $userId,string $channel,string $destination,string $purpose):array {
+    $provider=strtolower(getenv('OTP_PROVIDER')?:'mock');
     $code=(string)random_int(100000,999999);
     $pepper=getenv('OTP_PEPPER')?:'local-demo-otp-change-before-hosting';
     $hash=hash_hmac('sha256',$code,$pepper);
