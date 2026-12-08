@@ -3,6 +3,23 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Google Maps Search links work without an API key; the pickup field stays
+  // free-form so any neighbourhood, landmark or airport can be requested.
+  function updateMapLink(inputId, cityId, linkId) {
+    const input = $('#' + inputId), city = $('#' + cityId), link = $('#' + linkId);
+    if (!input || !link) return;
+    const update = () => {
+      const cityName = city?.selectedOptions?.[0]?.textContent?.trim();
+      const query = [input.value.trim(), cityName && cityName !== 'All cities' && cityName !== 'Choose a city' ? cityName : '', 'India'].filter(Boolean).join(', ');
+      link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+    };
+    input.addEventListener('input', update);
+    city?.addEventListener('change', update);
+    update();
+  }
+  updateMapLink('home-area', 'home-city', 'home-map-link');
+  updateMapLink('filter-pickup-area', 'filter-city', 'fleet-map-link');
+
   // Release the preloader as soon as HTML is ready, not after remote images finish loading.
   let preloaderDone = false;
   const finishPreloader = () => {
@@ -63,7 +80,7 @@
     let activeRequest;
     const filterInputs = [
       '#filter-search', '#filter-type', '#filter-transmission', '#filter-fuel', '#filter-seats',
-      '#filter-price', '#filter-sort', '#filter-city', '#filter-pickup-area', '#filter-start-at',
+      '#filter-price', '#filter-sort', '#filter-city', '#filter-start-at',
       '#filter-end-at', '#filter-host-rating', '#filter-delivery', '#filter-rental-type'
     ].map((selector) => $(selector)).filter(Boolean);
 

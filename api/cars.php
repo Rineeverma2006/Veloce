@@ -25,7 +25,10 @@ if($transmission!==''){$sql.=' AND c.transmission=?';$params[]=$transmission;}
 if($fuel!==''){$sql.=' AND c.fuel_type=?';$params[]=$fuel;}
 if($seats>0){$sql.=' AND c.seats>=?';$params[]=$seats;}
 if($cityId>0){$sql.=' AND (l.city_id=? OR l.id IS NULL)';$params[]=$cityId;}
-$pickupArea=trim((string)($_GET['pickup_area']??''));if($pickupArea!==''){$sql.=' AND (pa.name LIKE ? OR ci.name LIKE ?)';array_push($params,'%'.$pickupArea.'%','%'.$pickupArea.'%');}
+// A free-form pickup area is a requested handover point, not an inventory filter.
+// Listings only store city-level demo locations, so filtering by an exact typed
+// neighbourhood/airport would incorrectly hide every available city car.
+$pickupArea=trim((string)($_GET['pickup_area']??''));
 if($hostRating>0){$sql.=' AND COALESCE(h.rating,0)>=?';$params[]=$hostRating;}
 if($delivery)$sql.=' AND COALESCE(l.delivery_fee,0)>0';
 if($start!==''){
@@ -39,9 +42,9 @@ $sql.=' ORDER BY '.($order[$sort]??$order['price_asc']);if($sort==='distance'&&$
 $sql.=' LIMIT 60';$stmt=db()->prepare($sql);$stmt->execute($params);$cars=$stmt->fetchAll();
 $favorites=[];if($uid=(int)(current_user()['id']??0)){$fav=db()->prepare('SELECT car_id FROM wishlist WHERE user_id=?');$fav->execute([$uid]);$favorites=array_map('intval',array_column($fav->fetchAll(),'car_id'));}
 ob_start();foreach($cars as $car):$saved=in_array((int)$car['id'],$favorites,true);?>
-<article class="car-card"><a href="<?=e(url('index.php?page=car&id='.$car['id'].($start!==''?'&start_at='.urlencode($start).'&end_at='.urlencode($end):'')))?>" class="car-image"><img loading="lazy" src="<?=e(car_image($car))?>" alt="<?=e($car['brand_name'].' '.$car['model'])?>"><span class="car-category"><?=e($car['category_name'])?></span></a>
+<article class="car-card"><a href="<?=e(url('index.php?page=car&id='.$car['id'].($start!==''?'&start_at='.urlencode($start).'&end_at='.urlencode($end):'').($pickupArea!==''?'&pickup_area='.urlencode($pickupArea):'')))?>" class="car-image"><img loading="lazy" src="<?=e(car_image($car))?>" alt="<?=e($car['brand_name'].' '.$car['model'])?>"><span class="car-category"><?=e($car['category_name'])?></span></a>
 <div class="car-info"><div><small><?=e($car['brand_name'])?></small><h3><?=e($car['model'])?></h3></div><button class="heart-btn <?=$saved?'active':''?>" data-car="<?=e($car['id'])?>" aria-label="Save car"><i class="fa-<?=$saved?'solid':'regular'?> fa-heart"></i></button></div>
 <div class="car-meta"><span><?=e($car['transmission'])?></span><span><?=e($car['seats'])?> seats</span><span><?=e($car['fuel_type'])?></span></div>
 <div class="car-host-line"><span class="car-rating">★ <?=e($car['car_rating']?:'New')?></span><span class="car-location"><i class="fa-solid fa-location-dot"></i> <?=e($car['city_name']?:'India · host pickup')?></span></div>
-<div class="car-price"><strong><?=money($car['daily_rate'])?></strong><span> / day</span><a href="<?=e(url('index.php?page=car&id='.$car['id']))?>">View details <i class="fa-solid fa-arrow-right"></i></a></div></article>
+<div class="car-price"><strong><?=money($car['daily_rate'])?></strong><span> / day</span><a href="<?=e(url('index.php?page=car&id='.$car['id'].($start!==''?'&start_at='.urlencode($start).'&end_at='.urlencode($end):'').($pickupArea!==''?'&pickup_area='.urlencode($pickupArea):'')))?>">View details <i class="fa-solid fa-arrow-right"></i></a></div></article>
 <?php endforeach;$html=ob_get_clean();json_out(['html'=>$html,'count'=>count($cars),'message'=>count($cars)?'':'No vehicles match the trip and filters.']);
