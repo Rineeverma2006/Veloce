@@ -1,0 +1,137 @@
+# VELOCE — Car Rental Management System
+
+A college-ready PHP 8 / MySQL car rental project with a cinematic dark interface, AJAX fleet search, a customer garage and a protected admin console. The experience is car rental for everyday journeys and getaways; the visual direction borrows the supplied premium automotive references and their scrolling/motion style.
+
+## Features
+
+- Responsive homepage, fleet, vehicle detail, booking, about, services, gallery, contact, dedicated help centre and authentication pages.
+- Live AJAX fleet filters for category, transmission, fuel, seats, text and price, plus sorting.
+- Account registration/login, customer booking history, saved vehicles, cancellation, profile/password update, validated licence upload, post-trip reviews and invoice download.
+- Booking date-overlap validation, live availability checks, add-ons, coupons, Indian rupee pricing with 18% GST estimate and simulated card/UPI/cash payment record. The demo never collects card data or processes a real payment.
+- Admin dashboard with counts, revenue/type charts, vehicle editor and multi-image upload, brand/category management, booking workflow, user blocking, message closure, review moderation, coupons and CSV export.
+- PDO prepared statements, password hashing, session ID regeneration, CSRF-protected state-changing forms, escaping, role gates and upload size/type helper framework.
+- Python MySQL seeder and separate printable HTML invoice generator.
+- Silver graphite palette, moving highway hero, cloud wipes between pages and sections, animated sign-in, GSAP heading reveals, ScrollTrigger parallax/counters, Swiper vehicle slider, marquees and reduced-motion support.
+
+## Requirements
+
+- XAMPP or WAMP with Apache, PHP 8.1+ and MySQL/MariaDB.
+- PHP extensions: `pdo_mysql`, `fileinfo` (for uploads), `mbstring`.
+- Optional Python 3.9+ for utilities; network access is needed for CDN fonts, scripts and remote Unsplash images.
+
+## XAMPP setup
+
+1. Copy this folder into `C:\xampp\htdocs\car-rental` (or the WAMP `www` directory).
+2. Open XAMPP Control Panel and start **Apache** and **MySQL**.
+3. Visit `http://localhost/phpmyadmin`, create/import using the **Import** tab and select `database/car_rental.sql`. The script creates and selects `car_rental` itself; it seeds 28 vehicles across 12 international and Indian brands, including Maruti Suzuki, Tata, Mahindra, Hyundai and Kia.
+4. Import `database/platform_foundation.sql` into the same database once, after the base schema. This adds renter/host roles, OTP and login rate-limit storage, cities/pickup areas/airports, KYC document and review tables, host and vehicle verification records, booking extensions, trip checklists, notifications, support, payouts, refunds, audit logs, and normalized indexes/foreign keys. Do not re-import this migration after it succeeds.
+5. Copy `.env.example` to `.env` and set the database connection. For XAMPP defaults use `DB_USER=root`, an empty `DB_PASS`, and `DB_PORT=3306` (use `3307` if that is the port shown in your XAMPP panel). The project reads `.env` without Composer. `BASE_URL` is optional; the code defaults to the site root.
+6. Visit `http://localhost/car-rental/`.
+7. To view the control room, visit `http://localhost/car-rental/admin/`.
+
+If another local service already occupies port `3306`, change XAMPP's MySQL port and set the same value in `.env` as `DB_PORT`. Open the project at `http://localhost/car-rental/` when it is placed under XAMPP's `htdocs` folder.
+
+You can also use PHP's built-in web server for local development when MySQL/MariaDB is already running: open a terminal in the project directory and run `php -S 127.0.0.1:8000`, then visit `http://127.0.0.1:8000`. Restart the terminal after installing PHP if the `php` command is not yet available on PATH.
+
+The live fleet and all booking estimates use Indian rupees (₹), grouped with Indian digit formatting. The local XAMPP database includes Indian-market cars and keeps the demo GST estimate at 18%.
+
+### Demo credentials
+
+- Admin: `admin@example.com` / `password`
+- Customer: `driver@example.com` / `password`
+- Host: `host@example.com` / `password`
+
+These seeded passwords are for a disposable local demonstration. Change them before using any non-demo deployment.
+
+### Phase 1 authentication and roles
+
+- New accounts select **Rent a car** or **Host my car**. Host accounts are created as drafts and do not get live listings before verification.
+- Passwords are hashed, login/signup endpoints have persistent IP/account throttles, active/blocked status is checked from the database, and sessions rotate at login.
+- Phone OTP uses a replaceable delivery boundary. Local `OTP_PROVIDER=mock` shows the code on screen for demos and makes no SMS/email call. Production mode needs a real delivery adapter and a private `OTP_PEPPER`; no paid provider is required for local testing.
+- Admin accounts carry `super_admin`, `reviewer`, `operations`, or `finance` roles. The platform migration seeds permission mappings; existing admin routes are mapped to capabilities.
+- A local mock OTP is available for the seeded demo driver after importing the platform migration. Password sign-in remains available.
+
+## Python tools
+
+Install the connector once:
+
+```bash
+python -m pip install mysql-connector-python
+```
+
+Run from the project root, where MySQL is running:
+
+```bash
+python python/seed_data.py
+python python/invoice_generator.py 1
+python python/invoice_generator.py 1 invoices/trip.html
+```
+
+`seed_data.py` appends three clearly labelled demo vehicles and a demo guest, and is safe to repeat. `invoice_generator.py` reads an existing booking ID and creates a self-contained HTML invoice that opens or prints in a browser. Both use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASS` environment variables when supplied; otherwise they use the XAMPP defaults.
+
+## Vercel deployment
+
+The root `Dockerfile` and `Caddyfile` package the PHP site with FrankenPHP for Vercel's Container preset. Deploy with a signed-in Vercel CLI account (`npx vercel deploy --prod`). Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` and (if required) `DB_SSL_CA` in Vercel project environment variables, then import `database/car_rental.sql` into a reachable MySQL-compatible database. Do not use the XAMPP database on `localhost` for a hosted deployment.
+
+Sessions are stored in the configured database so sign-ins can survive container instances. Vercel containers do not provide durable local files: profile licence and admin car-image uploads need persistent object storage before relying on those uploads in production. The hosted runtime also needs a Vercel account and a reachable external database; the local XAMPP database remains separate.
+
+## Images and assets
+
+Car and travel photos are referenced from Unsplash and documented in `assets/images.json`. This keeps the submission light; a network connection is needed to display them. Replace these URLs with appropriately licensed local images in `assets/img` for an offline presentation. Car image URLs may also be set in the `cars.image_url` database field. Fonts and the Bootstrap, Font Awesome, GSAP, ScrollTrigger, Swiper, jQuery and AOS libraries use public CDN links.
+
+## Folder guide
+
+```text
+admin/       Admin login, dashboard, actions and CSV report
+api/         JSON fleet/wishlist/contact endpoints, invoice and stats endpoints
+assets/      Styles, interactions, image URL manifest and local image directory
+config/      DB connection and application configuration
+database/    Importable MySQL schema and sample data (20 vehicles)
+includes/    Shared navigation/footer, database helpers, security and escaping
+pages/       Public site pages and customer account/booking views
+python/      MySQL sample seeder and HTML invoice generator
+uploads/     Writable location reserved for validated license and car images
+```
+
+## How it works (viva Q&A)
+
+**How does a booking work?** A signed-in customer selects a car, dates, locations and add-ons. PHP calculates rental days, add-ons, 18% estimated tax (GST) and total, inserts a booking, booking add-ons and a simulated payment in a database transaction, then displays its booking ID and invoice link.
+
+**How do you prevent double booking?** The availability condition is `existing.pickup_date < requested.return_date AND existing.return_date > requested.pickup_date` for pending, confirmed or active reservations. The handler starts a transaction and locks the car row before checking and inserting so two requests cannot reserve the same car at once. Adjacent rentals are allowed.
+
+**Where is AJAX used?** The fleet UI sends filter values to `api/cars.php` with `fetch`; the endpoint builds a prepared query and returns JSON HTML/count without a full page reload. Wishlist toggles use `api/wishlist.php`.
+
+**How is authentication handled?** Passwords use PHP `password_hash` and `password_verify`. On login the session ID rotates; customer and admin session records are separate, and privileged pages check the admin role. CSRF tokens protect state-changing forms and output is escaped with `htmlspecialchars`.
+
+**Is payment real?** No. The app records a simulated choice and reference only. It has no payment gateway and never asks for a card number.
+
+## Screenshots
+
+The main presentation views are the home page, fleet filters, vehicle detail and booking estimate, customer garage, and admin control room. Open the local site using the setup above to review each screen; the project source does not include captures from a particular machine or browser.
+
+## Implementation notes
+
+- Schema and initial sample records: `database/car_rental.sql`.
+- Database settings: `config/db.php`; project URL setting: `config/config.php`.
+- Availability, date totals and simulated payment processing: `pages/booking.php`.
+- Admin actions are permission-gated in `admin/action.php`.
+- Customer driving licence uploads are validated for type and size by `api/profile.php` and stored under `uploads/licenses/`.
+- Consultation enquiries are validated and saved by `api/contact.php`; the public contact page also supports a standard server-rendered submission.
+
+## Platform phase delivery
+
+The expanded platform flows are added without replacing the original VELOCE pages. Import the original schema first, then the additive migration once. Before testing, create `C:\\xampp\\htdocs\\car-rental\\.env` from `.env.example`, set `BASE_URL=/car-rental`, start Apache and MySQL, and make sure `PRIVATE_UPLOAD_DIR` points to a writable directory outside `htdocs`.
+
+1. **Foundation, authentication and roles:** `database/platform_foundation.sql`, `.env.example`, `config/`, `includes/functions.php`, `includes/otp.php`, `api/auth-otp.php`, `pages/register.php`, `pages/login.php`, `pages/verify.php`, and admin role guards. Test renter/host signup, email/password login, mock phone OTP, blocked account rejection, and admin role login. The mock OTP appears in the local UI; there is no SMS delivery adapter configured.
+2. **Home, search and vehicle detail:** `pages/home.php`, `pages/fleet.php`, `pages/car.php`, `api/cars.php`, `api/availability.php`, and `assets/js/app.js`. Test city/time/category filters, sort order, blackout dates, overlapping reservations, car details and add-to-wishlist. Search updates by AJAX.
+3. **Verification and review:** `pages/verification.php`, `api/driver-verification.php`, `api/host-verification.php`, `includes/verification_provider.php`, `includes/private_uploads.php`, `api/private-document.php`, `admin/verifications.php`, `admin/verification-review.php`. Test pending, approved and rejected states and verify a renter cannot book without approved driver KYC. Provider checks and face matching use the mock/manual-review adapter.
+4. **Booking and checkout:** `includes/booking_pricing.php`, `pages/booking.php`, `api/quote.php`, `api/booking-create.php`, `api/cancel.php`, `api/extend.php`, `pages/dashboard.php`, `pages/payment-failed.php`. Test coupon/pricing totals, expired licences, unavailable dates, duplicate overlap prevention, simulated success/failure, invoice and cancellation estimate. Payment is simulated and does not integrate Razorpay or charge a card.
+5. **Host and vehicle review:** `pages/host.php`, `api/host-car-create.php`, `api/host-booking.php`, `api/host-calendar.php`, `admin/car-verifications.php`, `admin/car-review.php`, `api/car-image.php`. Test host KYC gate, required document/photo validation, pending listings, admin review, approval visibility, booking response and blocked dates.
+6. **Trip handover and return:** `pages/trip.php`, `api/trip-checklist.php`, `api/keyless.php`, `api/sos.php`. Test handover and return odometer/fuel/photo checklist, mocked GPS/keyless controls, active-trip SOS request, extra kilometre/late/fuel/damage estimate and deposit balance. GPS and keyless actions are simulations; fuel charge uses a documented demo calculation of ₹100 per missing 10 percentage points.
+7. **Support and landing content:** `pages/help.php`, `pages/ticket.php`, `pages/notifications.php`, `assets/js/help-bot.js`, `api/support-ticket.php`, `api/ticket-reply.php`, `api/notifications-read.php`, `admin/support.php`, `admin/support-action.php`, `pages/city.php`, `pages/airport.php`, `pages/terms.php`, `pages/privacy.php`, `pages/blogs.php`, and `.htaccess`. Test ticket creation and replies, admin status updates, notifications, FAQ bot, `/in/mumbai`, and `/airport/BOM` with Apache rewrite enabled. The bot is rule-based; email/SMS delivery and a CMS editor are not configured.
+8. **Verification and setup:** PHP syntax check: `Get-ChildItem -Recurse -Filter *.php | % { C:\\xampp\\php\\php.exe -l $_.FullName }`; JavaScript syntax check: `node --check assets/js/app.js` and `node --check assets/js/help-bot.js`. Then follow the XAMPP import instructions and exercise the browser steps above. A full database/browser pass must be run on a machine with the migration imported and MySQL listening; it was not possible in this workspace session.
+
+### Scope notes for the submission
+
+This is a local coursework demo, not a production payment/identity service. Bike rental is out of scope. Razorpay test checkout, real OTP/email/SMS, external driving-licence/face matching, live GPS, real keyless entry, dispute resolution, host payouts, and CMS editing are not connected. Their applicable mock interfaces or display flows are present where described above, but no real third-party transactions or verification occur. Do not enter real payment or identity data. Public city and airport pages use query routing and the supplied Apache rewrite rules for friendly paths.
+
