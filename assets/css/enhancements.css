@@ -11,3 +11,29 @@ html[data-theme="light"] .search-field input,html[data-theme="light"] .search-fi
 html[data-theme="light"] .footer{background:#e5e8ec;color:#171b20}html[data-theme="light"] .footer .text-muted{color:#5f6873!important}html[data-theme="light"] .hero:after{background:linear-gradient(90deg,#080a0e 2%,#080a0ea8 39%,#080a0e16 75%),linear-gradient(0deg,#080a0e 0%,transparent 25%,#080a0e46 100%)}html[data-theme="light"] .hero h1,html[data-theme="light"] .hero-content,html[data-theme="light"] .spot-copy,html[data-theme="light"] .cta-band{color:#fff}
 @media(max-width:991px){.nav-quick-search{margin:12px 0;width:100%}.nav-quick-search input{flex:1;width:auto}.navbar-nav{align-items:stretch!important;gap:10px!important;padding-top:12px}.navbar-nav li{width:100%}.navbar-nav li:has(.theme-toggle){width:auto}.theme-toggle{margin:4px 0}}
 @media(prefers-reduced-motion:reduce){.login-visual:before{animation:none!important}.detail-main-image,.moment-feature img,.car-image img{transition:none!important}}
+
+/* Legible neutral light theme across all page families */
+html[data-theme="light"]{--bg:#f1f3f5;--panel:#fff;--text:#161a1f;--muted:#535d68;--line:rgba(22,30,40,.16);color-scheme:light}
+html[data-theme="light"] body{background:#f1f3f5;color:#161a1f}
+html[data-theme="light"] main:not(:has(.hero)) h1,html[data-theme="light"] main:not(:has(.hero)) h2,html[data-theme="light"] main:not(:has(.hero)) h3,html[data-theme="light"] main:not(:has(.hero)) h4,html[data-theme="light"] main:not(:has(.hero)) p,html[data-theme="light"] main:not(:has(.hero)) label,html[data-theme="light"] main:not(:has(.hero)) li,html[data-theme="light"] main:not(:has(.hero)) small,html[data-theme="light"] main:not(:has(.hero)) .muted-link{color:#20262d}
+html[data-theme="light"] main:not(:has(.hero)) .eyebrow,html[data-theme="light"] main:not(:has(.hero)) .text-link{color:#3c4651}
+html[data-theme="light"] .page-hero{color:#171b20;background:linear-gradient(120deg,#e5e8ec,#f4f5f7 68%,#e1e5e9)}
+html[data-theme="light"] .page-hero p,html[data-theme="light"] .page-hero .eyebrow{color:#39434e}
+html[data-theme="light"] .section{color:#171b20}
+html[data-theme="light"] .section h2,html[data-theme="light"] .section h3,html[data-theme="light"] .section p,html[data-theme="light"] .section label,html[data-theme="light"] .section small{color:#20262d}
+html[data-theme="light"] .section .eyebrow,html[data-theme="light"] .section h2 em,html[data-theme="light"] .section .text-link{color:#48535f}
+html[data-theme="light"] .search-field label,html[data-theme="light"] .filter-panel label{color:#4c5662}
+html[data-theme="light"] .search-field input,html[data-theme="light"] .search-field select,html[data-theme="light"] .filter-panel input,html[data-theme="light"] .filter-panel select{color:#161a1f}
+html[data-theme="light"] .search-field input::placeholder,html[data-theme="light"] input::placeholder,html[data-theme="light"] textarea::placeholder{color:#65707d}
+html[data-theme="light"] .category-card,html[data-theme="light"] .category-card h3,html[data-theme="light"] .category-card small{color:#fff}
+html[data-theme="light"] .spotlight .spot-card{color:#fff;background:#171b20}
+html[data-theme="light"] .spotlight .spot-card p,html[data-theme="light"] .spotlight .spot-card .eyebrow{color:#d4d9df}
+html[data-theme="light"] .cta-band,html[data-theme="light"] .quote-section{color:#fff}
+html[data-theme="light"] .stat strong,html[data-theme="light"] .stat span{color:#252b32}
+html[data-theme="light"] .footer{background:#e3e7eb;color:#20262d}
+html[data-theme="light"] .footer a,html[data-theme="light"] .footer h6{color:#20262d}
+html[data-theme="light"] .hero-content>p{color:#f1f3f5}
+html[data-theme="light"] .hero-photo{filter:brightness(.55) saturate(.78)}
+.hero-beam{background:radial-gradient(ellipse,#e6edf533 0%,#c8cdd318 32%,transparent 70%);animation:beam-drift 5.5s ease-in-out infinite alternate;mix-blend-mode:screen}
+.hero-photo{animation-duration:13s}
+@media(prefers-reduced-motion:reduce){.hero-beam{animation:none}}
