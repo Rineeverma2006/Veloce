@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_user();if($_SERVER['REQUEST_METHOD']!=='POST')go('index.php?page=help');verify_csrf();
+$id=(int)($_POST['ticket_id']??0);$message=trim((string)($_POST['message']??''));if(strlen($message)<2||strlen($message)>5000)json_out(['message'=>'Write a short reply first.'],422);$q=db()->prepare("SELECT id FROM support_tickets WHERE id=? AND user_id=? AND status NOT IN('resolved','closed')");$q->execute([$id,current_user()['id']]);if(!$q->fetchColumn())json_out(['message'=>'This ticket is closed or does not belong to you.'],403);db()->prepare('INSERT INTO support_replies(ticket_id,user_id,message) VALUES(?,?,?)')->execute([$id,current_user()['id'],$message]);go('index.php?page=ticket&id='.$id);

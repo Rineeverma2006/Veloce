@@ -1,0 +1,9 @@
+.git
+.vercel
+.env
+.env.*
+!.env.example
+share_router.php
+**/__pycache__
+uploads/licenses
+uploads/cars

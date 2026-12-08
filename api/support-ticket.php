@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_user();if($_SERVER['REQUEST_METHOD']!=='POST')go('index.php?page=help');verify_csrf();
+$subject=trim((string)($_POST['subject']??''));$category=(string)($_POST['category']??'other');$message=trim((string)($_POST['message']??''));$bookingId=(int)($_POST['booking_id']??0)?:null;
+if(strlen($subject)<4||strlen($subject)>180||strlen($message)<10||strlen($message)>5000||!in_array($category,['booking','payment','verification','vehicle','safety','other'],true))json_out(['message'=>'Add a subject, choose a category and write at least 10 characters.'],422);
+if($bookingId){$q=db()->prepare('SELECT id FROM bookings WHERE id=? AND user_id=?');$q->execute([$bookingId,current_user()['id']]);if(!$q->fetchColumn())json_out(['message'=>'That booking does not belong to your account.'],403);}
+$pdo=db();$pdo->beginTransaction();$pdo->prepare('INSERT INTO support_tickets(user_id,booking_id,subject,category,priority) VALUES(?,?,?,?,?)')->execute([current_user()['id'],$bookingId,$subject,$category,$category==='safety'?'high':'normal']);$ticketId=(int)$pdo->lastInsertId();$pdo->prepare('INSERT INTO support_replies(ticket_id,user_id,message) VALUES(?,?,?)')->execute([$ticketId,current_user()['id'],$message]);$pdo->commit();audit_event('support.ticket_created','support_ticket',$ticketId,['category'=>$category]);json_out(['message'=>'Support ticket #'.$ticketId.' created.','redirect'=>url('index.php?page=ticket&id='.$ticketId)]);

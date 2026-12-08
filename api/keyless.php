@@ -1,0 +1,6 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_user();if($_SERVER['REQUEST_METHOD']!=='POST')go('index.php?page=dashboard');verify_csrf();
+$id=(int)($_POST['booking_id']??0);$action=(string)($_POST['action']??'');if(!in_array($action,['lock','unlock'],true))json_out(['message'=>'Choose lock or unlock.'],422);
+$q=db()->prepare('SELECT b.id,b.user_id,b.status,b.starts_at,b.ends_at,u.id host_user_id FROM bookings b LEFT JOIN host_car_listings l ON l.car_id=b.car_id LEFT JOIN hosts h ON h.id=l.host_id LEFT JOIN users u ON u.id=h.user_id WHERE b.id=? AND (b.user_id=? OR u.id=?)');$q->execute([$id,current_user()['id'],current_user()['id']]);$booking=$q->fetch();$now=time();if(!$booking||$booking['status']!=='active'||$now<strtotime($booking['starts_at'])||$now>strtotime($booking['ends_at']))json_out(['message'=>'Simulated keyless controls are available only to trip participants during the active trip.'],403);
+db()->prepare('INSERT INTO keyless_events(booking_id,user_id,action) VALUES(?,?,?)')->execute([$id,current_user()['id'],$action]);audit_event('trip.key_'.$action,'booking',$id,['simulated'=>true]);json_out(['message'=>'Simulated key '.$action.' command recorded.']);

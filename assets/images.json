@@ -1,0 +1,33 @@
+{
+  "license": "Remote Unsplash Source images; replace with locally licensed files for offline use.",
+  "hero": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=90",
+  "car_fallbacks": [
+    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1503736334956-4c8f8e92946d?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1489824904134-891ab64532f1?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1606300605158-684f9d9a89b8?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1564379905581-4d1322edd283?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1714225317039-d685f0e1cd38?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1777755259294-14e60d6c4352?auto=format&fit=crop&w=1000&q=85",
+    "https://images.unsplash.com/photo-1564844215058-149dcedd814c?auto=format&fit=crop&w=1000&q=85"
+  ],
+  "gallery": [
+    "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1494783367193-149034c05e8f?auto=format&fit=crop&w=1000&q=80"
+  ],
+  "category_cars": [
+    "https://images.unsplash.com/photo-1606300605158-684f9d9a89b8?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1564844215058-149dcedd814c?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1777755259294-14e60d6c4352?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1564379905581-4d1322edd283?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1714225317039-d685f0e1cd38?auto=format&fit=crop&w=900&q=85"
+  ]
+}

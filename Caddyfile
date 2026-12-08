@@ -1,0 +1,5 @@
+:{$PORT:80} {
+    root * /app
+    encode gzip zstd
+    php_server
+}

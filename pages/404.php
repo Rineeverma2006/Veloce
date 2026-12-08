@@ -1,0 +1,1 @@
+<section class="page-hero"><div class="container"><div class="eyebrow">WRONG TURN?</div><h1>This road <em>ends here.</em></h1><p>The page you're looking for isn't on this route.</p><a class="btn-gold" href="<?=e(url('index.php'))?>">Back to home <i class="fa-solid fa-arrow-right"></i></a></div></section>

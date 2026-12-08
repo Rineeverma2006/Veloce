@@ -1,0 +1,11 @@
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+
+# Friendly Indian city and airport landing links, while keeping the PHP router portable.
+RewriteRule ^in/([a-z0-9-]+)/?$ index.php?page=city&slug=$1 [QSA,L,NC]
+RewriteRule ^airport/([a-z0-9]{3})/?$ index.php?page=airport&code=$1 [QSA,L,NC]
+
+<FilesMatch "^(\.env|README\.md|composer\.(json|lock))$">
+  Require all denied
+</FilesMatch>

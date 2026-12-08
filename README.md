@@ -134,4 +134,3 @@ The expanded platform flows are added without replacing the original VELOCE page
 ### Scope notes for the submission
 
 This is a local coursework demo, not a production payment/identity service. Bike rental is out of scope. Razorpay test checkout, real OTP/email/SMS, external driving-licence/face matching, live GPS, real keyless entry, dispute resolution, host payouts, and CMS editing are not connected. Their applicable mock interfaces or display flows are present where described above, but no real third-party transactions or verification occur. Do not enter real payment or identity data. Public city and airport pages use query routing and the supplied Apache rewrite rules for friendly paths.
-

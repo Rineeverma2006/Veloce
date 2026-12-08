@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+/uploads/*
+!/uploads/.gitkeep
+/invoices/
+/.local-test-db/
+/.local-test-db-final/
+/cloudflared.exe
+/share_router.php
+__pycache__/
+*.pyc
