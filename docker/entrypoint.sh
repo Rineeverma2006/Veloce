@@ -16,6 +16,7 @@ fi
 
 # The seed database is baked into the Vercel image; startup only launches it.
 echo 'VELOCE database mode: starting bundled demo MariaDB.' >&2
+export DB_SOCKET="${DB_SOCKET:-/run/mysqld/mysqld.sock}"
 mariadbd --user=mysql --datadir=/var/lib/mysql --bind-address=127.0.0.1 --port=3306 --socket=/run/mysqld/mysqld.sock >/tmp/veloce-mariadb.log 2>&1 &
 
 ready=0
