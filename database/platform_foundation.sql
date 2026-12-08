@@ -568,3 +568,57 @@ SELECT c.id,h.id,ci.id,SHA2(CONCAT('VELOCE-DEMO-REG-',c.id),256),LPAD(c.id,4,'0'
 FROM cars c JOIN brands b ON b.id=c.brand_id JOIN hosts h ON h.display_name='Demo Host'
 JOIN cities ci ON ci.slug=IF(MOD(c.id,2)=0,'bengaluru','mumbai')
 WHERE b.name IN('Maruti Suzuki','Tata','Mahindra','Hyundai','Kia');
+
+-- India demo coverage: 120+ searchable city pages and 60 airport landing pages.
+-- Real vehicle availability remains listing-dependent; these rows power search and SEO landing pages.
+INSERT IGNORE INTO cities(name,slug,state_name) VALUES
+('Agra','agra','Uttar Pradesh'),('Ahmedabad','ahmedabad','Gujarat'),('Ajmer','ajmer','Rajasthan'),('Akola','akola','Maharashtra'),('Aligarh','aligarh','Uttar Pradesh'),('Allahabad','prayagraj','Uttar Pradesh'),('Amritsar','amritsar','Punjab'),('Anand','anand','Gujarat'),('Asansol','asansol','West Bengal'),('Aurangabad','aurangabad','Maharashtra'),
+('Bhopal','bhopal','Madhya Pradesh'),('Bhubaneswar','bhubaneswar','Odisha'),('Bilaspur','bilaspur','Chhattisgarh'),('Bikaner','bikaner','Rajasthan'),('Bokaro','bokaro','Jharkhand'),('Chandigarh','chandigarh','Chandigarh'),('Coimbatore','coimbatore','Tamil Nadu'),('Cuttack','cuttack','Odisha'),('Davanagere','davanagere','Karnataka'),('Dehradun','dehradun','Uttarakhand'),
+('Dhanbad','dhanbad','Jharkhand'),('Dharamshala','dharamshala','Himachal Pradesh'),('Dibrugarh','dibrugarh','Assam'),('Durgapur','durgapur','West Bengal'),('Erode','erode','Tamil Nadu'),('Faridabad','faridabad','Haryana'),('Firozabad','firozabad','Uttar Pradesh'),('Gandhinagar','gandhinagar','Gujarat'),('Gaya','gaya','Bihar'),('Ghaziabad','ghaziabad','Uttar Pradesh'),
+('Gorakhpur','gorakhpur','Uttar Pradesh'),('Guntur','guntur','Andhra Pradesh'),('Gurugram','gurugram','Haryana'),('Guwahati','guwahati','Assam'),('Gwalior','gwalior','Madhya Pradesh'),('Haridwar','haridwar','Uttarakhand'),('Howrah','howrah','West Bengal'),('Hubballi','hubballi','Karnataka'),('Indore','indore','Madhya Pradesh'),('Jabalpur','jabalpur','Madhya Pradesh'),
+('Jaipur','jaipur','Rajasthan'),('Jalandhar','jalandhar','Punjab'),('Jammu','jammu','Jammu and Kashmir'),('Jamnagar','jamnagar','Gujarat'),('Jamshedpur','jamshedpur','Jharkhand'),('Jhansi','jhansi','Uttar Pradesh'),('Jodhpur','jodhpur','Rajasthan'),('Jorhat','jorhat','Assam'),('Kadapa','kadapa','Andhra Pradesh'),('Kannur','kannur','Kerala'),
+('Kanpur','kanpur','Uttar Pradesh'),('Karnal','karnal','Haryana'),('Kochi','kochi','Kerala'),('Kolhapur','kolhapur','Maharashtra'),('Kolkata','kolkata','West Bengal'),('Kota','kota','Rajasthan'),('Kozhikode','kozhikode','Kerala'),('Kurnool','kurnool','Andhra Pradesh'),('Leh','leh','Ladakh'),('Lucknow','lucknow','Uttar Pradesh'),
+('Ludhiana','ludhiana','Punjab'),('Madurai','madurai','Tamil Nadu'),('Mangaluru','mangaluru','Karnataka'),('Meerut','meerut','Uttar Pradesh'),('Moradabad','moradabad','Uttar Pradesh'),('Mysuru','mysuru','Karnataka'),('Nagpur','nagpur','Maharashtra'),('Nashik','nashik','Maharashtra'),('Navi Mumbai','navi-mumbai','Maharashtra'),('Noida','noida','Uttar Pradesh'),
+('Patiala','patiala','Punjab'),('Patna','patna','Bihar'),('Prayagraj','allahabad','Uttar Pradesh'),('Puducherry','puducherry','Puducherry'),('Pune','pune','Maharashtra'),('Raipur','raipur','Chhattisgarh'),('Rajkot','rajkot','Gujarat'),('Ranchi','ranchi','Jharkhand'),('Rourkela','rourkela','Odisha'),('Salem','salem','Tamil Nadu'),
+('Sangli','sangli','Maharashtra'),('Siliguri','siliguri','West Bengal'),('Solapur','solapur','Maharashtra'),('Srinagar','srinagar','Jammu and Kashmir'),('Surat','surat','Gujarat'),('Thane','thane','Maharashtra'),('Thanjavur','thanjavur','Tamil Nadu'),('Thiruvananthapuram','thiruvananthapuram','Kerala'),('Thrissur','thrissur','Kerala'),('Tiruchirappalli','tiruchirappalli','Tamil Nadu'),
+('Tirunelveli','tirunelveli','Tamil Nadu'),('Tirupati','tirupati','Andhra Pradesh'),('Udaipur','udaipur','Rajasthan'),('Ujjain','ujjain','Madhya Pradesh'),('Vadodara','vadodara','Gujarat'),('Varanasi','varanasi','Uttar Pradesh'),('Vijayawada','vijayawada','Andhra Pradesh'),('Visakhapatnam','visakhapatnam','Andhra Pradesh'),('Warangal','warangal','Telangana'),('Navi Mumbai','navimumbai','Maharashtra'),
+('Aizawl','aizawl','Mizoram'),('Agartala','agartala','Tripura'),('Imphal','imphal','Manipur'),('Itanagar','itanagar','Arunachal Pradesh'),('Shillong','shillong','Meghalaya'),('Dimapur','dimapur','Nagaland'),('Silchar','silchar','Assam'),('Tezpur','tezpur','Assam'),('Jaisalmer','jaisalmer','Rajasthan'),('Bikaner City','bikaner-city','Rajasthan'),
+('Shirdi','shirdi','Maharashtra'),('Belagavi','belagavi','Karnataka'),('Vellore','vellore','Tamil Nadu'),('Nellore','nellore','Andhra Pradesh'),('Kakinada','kakinada','Andhra Pradesh'),('Sambalpur','sambalpur','Odisha'),('Haldwani','haldwani','Uttarakhand'),('Rohtak','rohtak','Haryana'),('Panipat','panipat','Haryana'),('Kullu','kullu','Himachal Pradesh'),('Shimla','shimla','Himachal Pradesh'),('Ayodhya','ayodhya','Uttar Pradesh');
+
+INSERT IGNORE INTO airports(city_id,name,code)
+SELECT c.id,a.name,a.code FROM cities c JOIN (
+ SELECT 'mumbai' slug,'Chhatrapati Shivaji Maharaj International Airport' name,'BOM' code UNION ALL
+ SELECT 'delhi','Indira Gandhi International Airport','DEL' UNION ALL SELECT 'bengaluru','Kempegowda International Airport','BLR' UNION ALL
+ SELECT 'hyderabad','Rajiv Gandhi International Airport','HYD' UNION ALL SELECT 'chennai','Chennai International Airport','MAA' UNION ALL
+ SELECT 'kolkata','Netaji Subhas Chandra Bose International Airport','CCU' UNION ALL SELECT 'goa','Goa International Airport','GOI' UNION ALL
+ SELECT 'goa','Manohar International Airport','GOX' UNION ALL SELECT 'pune','Pune Airport','PNQ' UNION ALL
+ SELECT 'ahmedabad','Sardar Vallabhbhai Patel International Airport','AMD' UNION ALL SELECT 'kochi','Cochin International Airport','COK' UNION ALL
+ SELECT 'thiruvananthapuram','Thiruvananthapuram International Airport','TRV' UNION ALL SELECT 'kozhikode','Calicut International Airport','CCJ' UNION ALL
+ SELECT 'mangaluru','Mangaluru International Airport','IXE' UNION ALL SELECT 'kannur','Kannur International Airport','CNN' UNION ALL
+ SELECT 'jaipur','Jaipur International Airport','JAI' UNION ALL SELECT 'lucknow','Chaudhary Charan Singh International Airport','LKO' UNION ALL
+ SELECT 'varanasi','Lal Bahadur Shastri International Airport','VNS' UNION ALL SELECT 'ayodhya','Maharishi Valmiki International Airport','AYJ' UNION ALL
+ SELECT 'gorakhpur','Gorakhpur Airport','GOP' UNION ALL SELECT 'kanpur','Kanpur Airport','KNU' UNION ALL
+ SELECT 'patna','Jay Prakash Narayan Airport','PAT' UNION ALL SELECT 'gaya','Gaya Airport','GAY' UNION ALL
+ SELECT 'raipur','Swami Vivekananda Airport','RPR' UNION ALL SELECT 'bhubaneswar','Biju Patnaik International Airport','BBI' UNION ALL
+ SELECT 'ranchi','Birsa Munda Airport','IXR' UNION ALL SELECT 'dehradun','Jolly Grant Airport','DED' UNION ALL
+ SELECT 'srinagar','Sheikh ul Alam International Airport','SXR' UNION ALL SELECT 'jammu','Jammu Airport','IXJ' UNION ALL
+ SELECT 'leh','Kushok Bakula Rimpochee Airport','IXL' UNION ALL SELECT 'amritsar','Sri Guru Ram Dass Jee International Airport','ATQ' UNION ALL
+ SELECT 'chandigarh','Shaheed Bhagat Singh International Airport','IXC' UNION ALL SELECT 'guwahati','Lokpriya Gopinath Bordoloi International Airport','GAU' UNION ALL
+ SELECT 'dibrugarh','Dibrugarh Airport','DIB' UNION ALL SELECT 'silchar','Silchar Airport','IXS' UNION ALL
+ SELECT 'imphal','Bir Tikendrajit International Airport','IMF' UNION ALL SELECT 'agartala','Maharaja Bir Bikram Airport','IXA' UNION ALL
+ SELECT 'aizawl','Lengpui Airport','AJL' UNION ALL SELECT 'shillong','Shillong Airport','SHL' UNION ALL
+ SELECT 'dimapur','Dimapur Airport','DMU' UNION ALL SELECT 'itanagar','Donyi Polo Airport','HGI' UNION ALL
+ SELECT 'tezpur','Tezpur Airport','TEZ' UNION ALL SELECT 'jorhat','Jorhat Airport','JRH' UNION ALL
+ SELECT 'jaisalmer','Jaisalmer Airport','JSA' UNION ALL SELECT 'jodhpur','Jodhpur Airport','JDH' UNION ALL
+ SELECT 'udaipur','Maharana Pratap Airport','UDR' UNION ALL SELECT 'bikaner','Nal Airport','BKB' UNION ALL
+ SELECT 'surat','Surat Airport','STV' UNION ALL SELECT 'vadodara','Vadodara Airport','BDQ' UNION ALL
+ SELECT 'rajkot','Rajkot International Airport','HSR' UNION ALL SELECT 'jamnagar','Jamnagar Airport','JGA' UNION ALL
+ SELECT 'nashik','Nashik Airport','ISK' UNION ALL SELECT 'aurangabad','Aurangabad Airport','IXU' UNION ALL
+ SELECT 'kolhapur','Kolhapur Airport','KLH' UNION ALL SELECT 'belagavi','Belagavi Airport','IXG' UNION ALL
+ SELECT 'hubballi','Hubballi Airport','HBX' UNION ALL SELECT 'vijayawada','Vijayawada International Airport','VGA' UNION ALL
+ SELECT 'visakhapatnam','Visakhapatnam International Airport','VTZ' UNION ALL SELECT 'tirupati','Tirupati Airport','TIR' UNION ALL
+ SELECT 'madurai','Madurai Airport','IXM' UNION ALL SELECT 'coimbatore','Coimbatore International Airport','CJB' UNION ALL
+ SELECT 'salem','Salem Airport','SXV' UNION ALL SELECT 'puducherry','Puducherry Airport','PNY' UNION ALL
+ SELECT 'shirdi','Shirdi Airport','SAG' UNION ALL SELECT 'kullu','Bhuntar Airport','KUU' UNION ALL
+ SELECT 'dharamshala','Kangra Airport','DHM' UNION ALL SELECT 'shimla','Shimla Airport','SLV'
+) a ON a.slug=c.slug;
