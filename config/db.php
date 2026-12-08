@@ -22,6 +22,7 @@ function db(): PDO {
         $name=getenv('DB_NAME')?:'car_rental';
         $user=getenv('DB_USER')?:'root';
         $pass=getenv('DB_PASS')?:'';
+        $socket=getenv('DB_SOCKET')?:'';
         $options=[
             PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
@@ -32,7 +33,9 @@ function db(): PDO {
             $options[PDO::MYSQL_ATTR_SSL_CA]=$ca;
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT]=true;
         }
-        $pdo=new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4",$user,$pass,$options);
+        $dsn=$socket!==''?"mysql:unix_socket=$socket;dbname=$name;charset=utf8mb4":"mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4";
+        $pdo=new PDO($dsn,$user,$pass,$options);
     }
     return $pdo;
 }
+
