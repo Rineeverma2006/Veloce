@@ -6,6 +6,8 @@ const CURRENCY='₹';
 const TAX_RATE=0.18;
 const UPLOAD_MAX_BYTES=5000000;
 if(!defined('APP_ENV')) define('APP_ENV',getenv('APP_ENV')?:'production'); // Local development sets APP_ENV=local in .env.
+ini_set('display_errors',APP_ENV==='local'?'1':'0');
+ini_set('log_errors','1');
 const MIN_DRIVER_AGE=21;
 const MAX_CAR_AGE_YEARS=15;
 const AUTH_OTP_TTL_MINUTES=10;
