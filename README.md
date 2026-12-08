@@ -71,9 +71,9 @@ python python/invoice_generator.py 1 invoices/trip.html
 
 ## Vercel deployment
 
-The root `Dockerfile` and `Caddyfile` package the PHP site with FrankenPHP for Vercel's Container preset. It starts an isolated MariaDB server and imports both SQL files at container startup, so the preview can be opened without a separate database account. Do not use the XAMPP database on `localhost` for a hosted deployment.
+The root `Dockerfile` and `Caddyfile` package the PHP site with FrankenPHP for Vercel's Container preset. The Docker build initializes a demo MariaDB database from both SQL files; the container starts that seeded database with the PHP server, so the preview can be opened without a separate database account. Do not use the XAMPP database on `localhost` for a hosted deployment.
 
-The Vercel demo database and uploaded verification documents are ephemeral; Vercel may replace or scale containers, which resets or separates demo data. This setup is for opening and trying the coursework site, not production bookings. Use XAMPP for durable local data, or replace the embedded database with a managed MySQL service and persistent private object storage before relying on hosted accounts and uploads.
+The Vercel demo database and uploaded verification documents are ephemeral; each container starts from the same seeded image, and Vercel may replace or scale containers, which resets or separates demo data. This setup is for opening and trying the coursework site, not production bookings. Use XAMPP for durable local data, or replace the embedded database with a managed MySQL service and persistent private object storage before relying on hosted accounts and uploads.
 
 ## Images and assets
 
