@@ -16,8 +16,9 @@ try {
         if(!preg_match('/^[6-9][0-9]{9}$/',$digits))json_out(['message'=>'Enter a valid Indian mobile number.'],422);
         $phone='+91'.$digits;
         if(!auth_rate_limit($ip,'otp_ip',12,15)||!auth_rate_limit($phone,'otp_phone',4,15))json_out(['message'=>'Too many code requests. Try again in a little while.'],429);
-        $q=db()->prepare("SELECT id,name,email,phone,role,status,phone_verified_at FROM users WHERE REPLACE(REPLACE(phone,' ',''),'-','')=? LIMIT 1");$q->execute([$phone]);$user=$q->fetch();
-        if(!$user||$user['status']!=='active'||empty($user['phone_verified_at']))json_out(['message'=>'If this verified number is registered, a sign-in code is ready. New users should create an account first.']);
+        // Accept both canonical +91 numbers and older local 10-digit values.
+        $q=db()->prepare("SELECT id,name,email,phone,role,status,phone_verified_at FROM users WHERE phone=? OR RIGHT(REPLACE(REPLACE(phone,' ',''),'-',''),10)=? LIMIT 1");$q->execute([$phone,$digits]);$user=$q->fetch();
+        if(!$user||$user['status']!=='active')json_out(['message'=>'No active account uses this number. Create an account first, then verify your phone.','register_url'=>url('index.php?page=register')]);
         $challenge=create_otp_challenge((int)$user['id'],'phone',$phone,'login');
         json_out(['message'=>'Sign-in code created. It expires in '.AUTH_OTP_TTL_MINUTES.' minutes.','challenge_id'=>$challenge['challenge_id'],'development_code'=>$challenge['development_code']]);
     }
@@ -30,7 +31,7 @@ try {
         $pepper=getenv('OTP_PEPPER')?:'local-demo-otp-change-before-hosting';$valid=hash_equals($challenge['code_hash'],hash_hmac('sha256',$code,$pepper));
         if(!$valid){$pdo->prepare('UPDATE auth_challenges SET attempts=attempts+1 WHERE id=?')->execute([$challengeId]);$pdo->commit();json_out(['message'=>'That code did not match. Check it and try again.'],422);}
         $pdo->prepare('UPDATE auth_challenges SET consumed_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challengeId]);
-        if($challenge['purpose']==='signup')$pdo->prepare('UPDATE users SET phone_verified_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challenge['user_id']]);
+        if(in_array($challenge['purpose'],['signup','login'],true))$pdo->prepare('UPDATE users SET phone_verified_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challenge['user_id']]);
         $q=$pdo->prepare("SELECT id,name,email,phone,role,status FROM users WHERE id=?");$q->execute([$challenge['user_id']]);$user=$q->fetch();
         if(!$user||$user['status']!=='active'){$pdo->rollBack();json_out(['message'=>'This account is unavailable. Contact support.'],403);}
         $pdo->prepare('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE id=?')->execute([$user['id']]);$pdo->commit();

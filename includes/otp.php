@@ -5,7 +5,8 @@ declare(strict_types=1);
 function deliver_otp(string $channel,string $destination,string $code):bool {
     $provider=strtolower(getenv('OTP_PROVIDER')?:'mock');
     if($provider!=='mock')throw new RuntimeException('Only the mock OTP provider is configured in this local build.');
-    // No SMS/email provider is contacted. The code is returned only in APP_ENV=local.
+    // Mock mode never contacts an SMS provider. Returning the code keeps the
+    // public classroom demo usable on deployments that have no SMS credentials.
     return true;
 }
 
@@ -16,5 +17,6 @@ function create_otp_challenge(?int $userId,string $channel,string $destination,s
     $q=db()->prepare('INSERT INTO auth_challenges(user_id,channel,destination,purpose,code_hash,expires_at,request_ip) VALUES(?,?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL '.AUTH_OTP_TTL_MINUTES.' MINUTE),?)');
     $q->execute([$userId,$channel,$destination,$purpose,$hash,request_ip_binary()]);
     deliver_otp($channel,$destination,$code);
-    return ['challenge_id'=>(int)db()->lastInsertId(),'development_code'=>APP_ENV==='local'?$code:null];
+    $showMockCode=$provider==='mock'&&(APP_ENV==='local'||filter_var(getenv('OTP_DEMO_MODE')?:'false',FILTER_VALIDATE_BOOLEAN));
+    return ['challenge_id'=>(int)db()->lastInsertId(),'development_code'=>$showMockCode?$code:null];
 }
