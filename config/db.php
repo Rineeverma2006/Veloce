@@ -17,11 +17,12 @@ require_once __DIR__.'/config.php';
 function db(): PDO {
     static $pdo;
     if (!$pdo) {
-        $host=getenv('DB_HOST')?:'127.0.0.1';
-        $port=getenv('DB_PORT')?:'3306';
-        $name=getenv('DB_NAME')?:'car_rental';
-        $user=getenv('DB_USER')?:'root';
-        $pass=getenv('DB_PASS')?:'';
+        // TiDB's Vercel integration uses TIDB_*; XAMPP uses DB_*.
+        $host=getenv('DB_HOST')?:getenv('TIDB_HOST')?:'127.0.0.1';
+        $port=getenv('DB_PORT')?:getenv('TIDB_PORT')?:'3306';
+        $name=getenv('DB_NAME')?:getenv('TIDB_DATABASE')?:'car_rental';
+        $user=getenv('DB_USER')?:getenv('TIDB_USER')?:'root';
+        $pass=getenv('DB_PASS')?:getenv('TIDB_PASSWORD')?:'';
         $socket=getenv('DB_SOCKET')?:'';
         $options=[
             PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,

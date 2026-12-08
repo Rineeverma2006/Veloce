@@ -8,7 +8,7 @@ chown -R www-data:www-data /tmp/veloce-private
 
 # If DB_HOST names a remote MySQL-compatible service, use it directly. This is
 # required for durable data on Vercel, where local function files are temporary.
-db_host="${DB_HOST:-127.0.0.1}"
+db_host="${DB_HOST:-${TIDB_HOST:-127.0.0.1}}"
 if [ -z "${DB_SOCKET:-}" ] && [ "$db_host" != "127.0.0.1" ] && [ "$db_host" != "localhost" ] && [ "$db_host" != "::1" ]; then
   echo 'VELOCE database mode: external MySQL.' >&2
   exec frankenphp run --config /etc/caddy/Caddyfile

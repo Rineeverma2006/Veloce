@@ -43,7 +43,7 @@ If another local service already occupies port `3306`, change XAMPP's MySQL port
 
 The included Vercel Docker image can run its seeded MariaDB for a classroom preview, but that database lives inside a serverless container and is not durable shared storage. For a site whose accounts/bookings must survive restarts and scale across instances, create a remote MySQL-compatible database (for example, TiDB Cloud Starter), then import `database/car_rental.sql` followed once by `database/platform_foundation.sql` into that hosted database.
 
-In Vercel → Project → Settings → Environment Variables, configure these for **Production** (and Preview if you use previews): `APP_ENV=production`, `DB_HOST=<database host>`, `DB_PORT=<database port>`, `DB_NAME=<database name>`, `DB_USER=<database username>`, `DB_PASS=<database password>`, `DB_SOCKET=` (empty), `DB_SSL_MODE=verify`, and `DB_SSL_CA=/etc/ssl/cert.pem` when the provider supplies a CA bundle. Keep all database passwords private. With a non-local `DB_HOST`, the container skips its bundled demo MariaDB and PDO verifies TLS to the hosted database. Redeploy after setting the variables.
+In Vercel → Marketplace, connect a TiDB Cloud Starter or Essential cluster to the VELOCE project. Its integration supplies `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER` and `TIDB_PASSWORD`, which the app reads automatically. Import the schema into a fresh `car_rental` database, then set `DB_NAME=car_rental` in Vercel. To initialize from your computer, copy the provider credentials into `.env` and run `python python/setup_database.py`; the script refuses to overwrite a non-empty database. Alternatively, import `database/car_rental.sql` followed by `database/platform_foundation.sql` in TiDB's SQL editor. Set `APP_ENV=production`, `DB_SOCKET=` (empty), `DB_SSL_MODE=verify`, and `DB_SSL_CA=/etc/ssl/cert.pem` only if the provider requires a CA file. Keep database passwords private. With a non-local host, the container skips its bundled demo MariaDB and PDO verifies TLS to the hosted database. Redeploy after connecting.
 
 The code intentionally does not create a hosted database or enable paid usage billing. A free-tier quota can pause database connections when it is exhausted; check the provider’s current limits and backups before treating the deployment as a real rental business. For remote production DBs, private verification, vehicle and trip images are stored as access-controlled database blobs automatically (or set `PRIVATE_UPLOAD_MODE=database`); local XAMPP uses `PRIVATE_UPLOAD_DIR` outside the web root. The `api/health.php` endpoint reports whether a database is connected and whether it is external; it does not expose credentials. Existing databases can add the upload table by importing `database/migrations/2026_12_private_upload_blobs.sql` once.
 
@@ -75,15 +75,16 @@ Install the connector once:
 python -m pip install mysql-connector-python
 ```
 
-Run from the project root, where MySQL is running:
+Run from the project root, where MySQL is reachable:
 
 ```bash
+python python/setup_database.py
 python python/seed_data.py
 python python/invoice_generator.py 1
 python python/invoice_generator.py 1 invoices/trip.html
 ```
 
-`seed_data.py` appends three clearly labelled demo vehicles and a demo guest, and is safe to repeat. `invoice_generator.py` reads an existing booking ID and creates a self-contained HTML invoice that opens or prints in a browser. Both use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASS` environment variables when supplied; otherwise they use the XAMPP defaults.
+`setup_database.py` imports both SQL files into a fresh empty database, uses `DB_*` or `TIDB_*` settings from `.env`, and refuses to overwrite any existing tables. It asks you to type `CREATE`; non-interactive runs require `VELOCE_CONFIRM_CREATE=YES`. `seed_data.py` appends three clearly labelled demo vehicles and a demo guest, and is safe to repeat. `invoice_generator.py` reads an existing booking ID and creates a self-contained HTML invoice that opens or prints in a browser. The seed and invoice scripts use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASS` when supplied; otherwise they use the XAMPP defaults.
 
 ## Vercel deployment
 
