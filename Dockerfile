@@ -9,5 +9,6 @@ COPY docker/build-demo-db.sh /usr/local/bin/veloce-build-demo-db
 RUN chmod +x /usr/local/bin/veloce-entrypoint /usr/local/bin/veloce-build-demo-db \
     && /usr/local/bin/veloce-build-demo-db
 
-ENV PORT=80 DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=car_rental DB_USER=root DB_PASS= PRIVATE_UPLOAD_DIR=/tmp/veloce-private
+ENV PORT=80 DB_HOST=localhost DB_PORT=3306 DB_NAME=car_rental DB_USER=root DB_PASS= PRIVATE_UPLOAD_DIR=/tmp/veloce-private
 CMD ["/usr/local/bin/veloce-entrypoint"]
+
