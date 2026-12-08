@@ -99,3 +99,6 @@ html[data-theme="light"] .city-directory-card b{color:#394653}
 
 /* Keep the homepage trip date controls readable on the dark booking bar. */
 #search .search-field input[type="datetime-local"]{color-scheme:dark;color:#f5f7f9}#search .search-field input[type="datetime-local"]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.2);opacity:.95;cursor:pointer}#search .search-field input[type="datetime-local"]::-webkit-datetime-edit{color:#f0f2f5}#search .search-field input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper{color:#f0f2f5}
+
+/* High contrast native calendar buttons on dark Home and Fleet trip fields. */
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer}input[type="datetime-local"],input[type="date"]{color-scheme:dark}

@@ -4,7 +4,7 @@ require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includ
 
 $q=trim((string)($_GET['q']??''));$type=trim((string)($_GET['type']??''));$transmission=trim((string)($_GET['transmission']??''));
 $fuel=trim((string)($_GET['fuel']??''));$seats=(int)($_GET['seats']??0);$max=max(0,(float)($_GET['max_price']??100000));
-$sort=(string)($_GET['sort']??'price_asc');$cityId=(int)($_GET['city']??0);$hostRating=max(0,min(5,(float)($_GET['host_rating']??0)));
+$sort=(string)($_GET['sort']??'price_asc');$cityId=(int)($_GET['city']??0);$requestedCityName=$cityId>0?'':'India · demo fleet';if($cityId>0){$cityNameQuery=db()->prepare('SELECT name FROM cities WHERE id=? AND is_active=1');$cityNameQuery->execute([$cityId]);$requestedCityName=(string)($cityNameQuery->fetchColumn()?:'India · demo fleet').' · demo fleet';}$hostRating=max(0,min(5,(float)($_GET['host_rating']??0)));
 $delivery=($_GET['delivery']??'')==='1';$rentalType=(string)($_GET['rental_type']??'daily');
 $start=trim((string)($_GET['start_at']??''));$end=trim((string)($_GET['end_at']??''));
 if(($start!==''||$end!=='')&&(!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$start)||!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$end)||$end<=$start||strtotime($start)<time()))json_out(['html'=>'','count'=>0,'message'=>'Set a valid future trip start and end time.'],422);
@@ -12,19 +12,19 @@ if($rentalType==='daily'&&$start!==''&&((strtotime($end)-strtotime($start))/8640
 if($rentalType==='subscription'&&$start!==''&&((strtotime($end)-strtotime($start))/86400)<7)json_out(['html'=>'','count'=>0,'message'=>'Choose at least 7 days for a subscription.'],422);
 if(!in_array($rentalType,['daily','subscription','weekday_pass'],true))json_out(['html'=>'','count'=>0,'message'=>'Choose a supported trip type.'],422);
 
-$sql="SELECT c.*,b.name brand_name,ca.name category_name,COALESCE(h.rating,0) host_rating,ci.name city_name,pa.name pickup_area_name,COALESCE(l.delivery_fee,0) delivery_fee,k.name km_plan_name,
+$sql="SELECT c.*,b.name brand_name,ca.name category_name,COALESCE(h.rating,0) host_rating,COALESCE(ci.name,?) city_name,pa.name pickup_area_name,COALESCE(l.delivery_fee,0) delivery_fee,k.name km_plan_name,
  (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.car_id=c.id AND r.approved=1) car_rating
  FROM cars c JOIN brands b ON b.id=c.brand_id JOIN categories ca ON ca.id=c.category_id
  LEFT JOIN host_car_listings l ON l.car_id=c.id LEFT JOIN hosts h ON h.id=l.host_id LEFT JOIN cities ci ON ci.id=l.city_id LEFT JOIN pickup_areas pa ON pa.id=l.pickup_area_id LEFT JOIN km_plans k ON k.id=l.km_plan_id
  WHERE c.status='available' AND c.daily_rate<=? AND (l.id IS NULL OR l.verification_status='approved')
  AND NOT EXISTS(SELECT 1 FROM car_documents cd WHERE cd.car_id=c.id AND (cd.status IN('rejected','expired') OR cd.expires_on<=CURDATE()))";
-$params=[$max];
+$params=[$requestedCityName,$max];
 if($q!==''){$sql.=' AND (c.model LIKE ? OR b.name LIKE ?)';array_push($params,'%'.$q.'%','%'.$q.'%');}
 if($type!==''){$sql.=' AND ca.name=?';$params[]=$type;}
 if($transmission!==''){$sql.=' AND c.transmission=?';$params[]=$transmission;}
 if($fuel!==''){$sql.=' AND c.fuel_type=?';$params[]=$fuel;}
 if($seats>0){$sql.=' AND c.seats>=?';$params[]=$seats;}
-if($cityId>0){$sql.=' AND l.city_id=?';$params[]=$cityId;}
+if($cityId>0){$sql.=' AND (l.city_id=? OR l.id IS NULL)';$params[]=$cityId;}
 $pickupArea=trim((string)($_GET['pickup_area']??''));if($pickupArea!==''){$sql.=' AND (pa.name LIKE ? OR ci.name LIKE ?)';array_push($params,'%'.$pickupArea.'%','%'.$pickupArea.'%');}
 if($hostRating>0){$sql.=' AND COALESCE(h.rating,0)>=?';$params[]=$hostRating;}
 if($delivery)$sql.=' AND COALESCE(l.delivery_fee,0)>0';
