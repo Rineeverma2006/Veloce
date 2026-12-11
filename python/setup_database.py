@@ -1,7 +1,7 @@
 """Create a fresh VELOCE MySQL/TiDB schema and demo seed safely.
 
-Reads .env plus DB_* or TIDB_* variables. Refuses to run if car_rental already
-has tables because car_rental.sql intentionally resets demo tables.
+Reads .env plus DB_* or TIDB_* variables. Refuses to run if veloce_demo already
+has tables so an existing database is never overwritten.
 """
 from pathlib import Path
 import os
@@ -105,7 +105,7 @@ def main() -> None:
     cursor = connection.cursor()
     try:
         try:
-            cursor.execute("SHOW TABLES FROM car_rental")
+            cursor.execute("SHOW TABLES FROM veloce_demo")
             existing = cursor.fetchall()
         except mysql.connector.Error as error:
             if error.errno != 1049:
@@ -113,16 +113,16 @@ def main() -> None:
             existing = []
         if existing:
             raise SystemExit(
-                f"Refusing to reset car_rental: it already contains {len(existing)} table(s). "
+                f"Refusing to initialize veloce_demo: it already contains {len(existing)} table(s). "
                 "Use an empty database or back it up before migrating."
             )
         if sys.stdin.isatty():
-            print(f"This creates the car_rental schema and demo records on {host}:{port}.")
+            print(f"This creates the veloce_demo schema and demo records on {host}:{port}.")
             if input("Type CREATE to continue: ").strip() != "CREATE":
                 raise SystemExit("Cancelled; no schema was imported.")
         elif os.getenv("VELOCE_CONFIRM_CREATE") != "YES":
             raise SystemExit("Set VELOCE_CONFIRM_CREATE=YES to import into an empty database.")
-        for relative in ("database/car_rental.sql", "database/platform_foundation.sql"):
+        for relative in ("database/car_rental.sql",):
             statements = split_sql((ROOT / relative).read_text(encoding="utf-8"))
             for number, statement in enumerate(statements, start=1):
                 try:
@@ -130,7 +130,7 @@ def main() -> None:
                 except mysql.connector.Error as error:
                     raise RuntimeError(f"Import failed in {relative}, statement {number}: {error}") from error
             print(f"Imported {relative} ({len(statements)} SQL statements).")
-        print("VELOCE schema and seed data are ready in database car_rental.")
+        print("VELOCE schema and seed data are ready in database veloce_demo.")
     finally:
         cursor.close()
         connection.close()

@@ -29,13 +29,17 @@ final class VeloceSessionHandler implements SessionHandlerInterface {
 if(session_status()!==PHP_SESSION_ACTIVE){
     ini_set('session.use_strict_mode','1');
     ini_set('session.use_only_cookies','1');
+    session_name('VELOCESESSID');
     session_set_cookie_params([
         'lifetime'=>0,
-        'path'=>'/',
+        'path'=>BASE_URL!==''?BASE_URL.'/':'/',
         'secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off',
         'httponly'=>true,
         'samesite'=>'Lax',
     ]);
-    session_set_save_handler(new VeloceSessionHandler(),true);
+    $dbHost=strtolower(getenv('DB_HOST')?:getenv('TIDB_HOST')?:'127.0.0.1');
+    $dbSocket=getenv('DB_SOCKET')?:'';
+    $localDb=in_array($dbHost,['localhost','127.0.0.1','::1'],true)||$dbSocket!=='';
+    if(!$localDb)session_set_save_handler(new VeloceSessionHandler(),true);
     session_start();
 }

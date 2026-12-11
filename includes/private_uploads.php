@@ -6,8 +6,8 @@ function store_private_image(array $file,string $bucket,int $ownerId):string {
     if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)throw new RuntimeException('Choose all requested document photos.');
     if((int)($file['size']??0)<1||(int)$file['size']>UPLOAD_MAX_BYTES)throw new RuntimeException('Each photo must be smaller than 5 MB.');
     $finfo=new finfo(FILEINFO_MIME_TYPE);$mime=$finfo->file((string)$file['tmp_name']);
-    $extensions=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
-    if(!isset($extensions[$mime])||!is_uploaded_file((string)$file['tmp_name']))throw new RuntimeException('Use a clear JPG, PNG or WEBP photo for each document.');
+    $extensions=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','application/pdf'=>'pdf'];
+    if(!isset($extensions[$mime])||!is_uploaded_file((string)$file['tmp_name']))throw new RuntimeException('Use a JPG, PNG, WEBP, or PDF file for each document.');
     $name=bin2hex(random_bytes(20)).'.'.$extensions[$mime];
     $key=$bucket.'/'.$ownerId.'/'.$name;
     // A database-backed object store is durable when Veloce runs on a serverless host.

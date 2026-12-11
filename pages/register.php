@@ -1,40 +1,56 @@
 <?php
-require_once __DIR__.'/../includes/otp.php';
-$err='';
+$error='';
+$postSignupTarget=(($_GET['next']??'')==='host')?'index.php?page=host':'index.php?page=verification';
 if($_SERVER['REQUEST_METHOD']==='POST'){
     verify_csrf();
     $name=trim((string)($_POST['name']??''));
     $email=strtolower(trim((string)($_POST['email']??'')));
-    $phoneDigits=preg_replace('/\D/','',(string)($_POST['phone']??''));
-    if(strlen($phoneDigits)===12&&str_starts_with($phoneDigits,'91'))$phoneDigits=substr($phoneDigits,2);
-    $phone=preg_match('/^[6-9][0-9]{9}$/',$phoneDigits)?'+91'.$phoneDigits:'';
-    $pass=(string)($_POST['password']??'');$role=($_POST['role']??'renter')==='host'?'host':'renter';
-    if(strlen($name)<2||!filter_var($email,FILTER_VALIDATE_EMAIL)||$phone===''||strlen($pass)<10){$err='Enter your name, valid email, Indian mobile number and a password with at least 10 characters.';}
-    elseif(!auth_rate_limit($_SERVER['REMOTE_ADDR']??'unknown','signup_ip',5,60)||!auth_rate_limit($email,'signup_email',3,60)){$err='Too many sign-up attempts. Please wait before trying again.';}
-    else try{
-        $pdo=db();$pdo->beginTransaction();
-        $s=$pdo->prepare('INSERT INTO users(name,email,password_hash,phone,role) VALUES(?,?,?,?,?)');
-        $s->execute([$name,$email,password_hash($pass,PASSWORD_DEFAULT),$phone,$role]);$userId=(int)$pdo->lastInsertId();
-        $pdo->prepare('INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE name=?')->execute([$userId,$role]);
-        if($role==='host')$pdo->prepare("INSERT INTO hosts(user_id,display_name,status) VALUES(?,?,'draft')")->execute([$userId,$name]);
-        $pdo->commit();
-        $challenge=create_otp_challenge($userId,'phone',$phone,'signup');
-        $_SESSION['pending_signup']=['challenge_id'=>$challenge['challenge_id'],'phone'=>$phone,'role'=>$role,'development_code'=>$challenge['development_code']];
-        audit_event('auth.register','user',$userId,['role'=>$role]);
-        go('index.php?page=verify');
-    }catch(PDOException $e){if(db()->inTransaction())db()->rollBack();$err=$e->getCode()==='23000'?'That email or phone number already has an account.':'Could not create your account. Import the platform foundation SQL and try again.';}
-    catch(Throwable $e){if(db()->inTransaction())db()->rollBack();error_log('Registration failed: '.$e->getMessage());$err='Could not start phone verification. Please try again.';}
+    $phoneDigits=preg_replace('/\\D/','',(string)($_POST['phone']??''));
+    $password=(string)($_POST['password']??'');
+    $confirmPassword=(string)($_POST['confirm_password']??'');
+    if(strlen($name)<2||!filter_var($email,FILTER_VALIDATE_EMAIL)||!preg_match('/^[6-9][0-9]{9}$/',$phoneDigits)){
+        $error='Enter your full name, a valid email, and a 10-digit Indian mobile number.';
+    }elseif(strlen($password)<8){
+        $error='Use a password with at least 8 characters.';
+    }elseif(!hash_equals($password,$confirmPassword)){
+        $error='The passwords do not match.';
+    }elseif(!auth_rate_limit($_SERVER['REMOTE_ADDR']??'unknown','signup_ip',5,60)||!auth_rate_limit($email,'signup_email',3,60)){
+        $error='Too many sign-up attempts. Please wait before trying again.';
+    }else{
+        $pdo=null;
+        try{
+            $pdo=db();
+            $pdo->beginTransaction();
+            $insert=$pdo->prepare('INSERT INTO users(name,email,password_hash,phone) VALUES(?,?,?,?)');
+            $insert->execute([$name,$email,password_hash($password,PASSWORD_DEFAULT),'+91'.$phoneDigits]);
+            $userId=(int)$pdo->lastInsertId();
+            $pdo->commit();
+            $_SESSION['after_login']=$postSignupTarget;
+            session_regenerate_id(true);
+            $_SESSION['user']=['id'=>$userId,'name'=>$name,'email'=>$email,'role'=>'renter'];
+            $_SESSION['login_transition']=true;
+            audit_event('auth.register','user',$userId);
+            go($postSignupTarget);
+        }catch(PDOException $exception){
+            if($pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();
+            $error=$exception->getCode()==='23000'?'That email or phone number already has an account.':'The database could not create your account. Check the XAMPP database setup and try again.';
+        }catch(Throwable $exception){
+            if($pdo instanceof PDO&&$pdo->inTransaction())$pdo->rollBack();
+            error_log('Registration failed: '.$exception->getMessage());
+            $error='Could not create your account. Please check the database setup and try again.';
+        }
+    }
 }
 ?>
-<section class="page-hero"><div class="container"><div class="eyebrow">START SOMEWHERE</div><h1>Join the <em>journey.</em></h1></div></section>
+<section class="page-hero"><div class="container"><div class="eyebrow">CREATE YOUR ACCOUNT</div><h1>Start your <em>journey.</em></h1><p>Create your account, then submit the documents required for renting or hosting.</p></div></section>
 <section class="section pt-0"><div class="container form-wrap"><form class="form-card" method="post" autocomplete="on">
-<input type="hidden" name="csrf" value="<?=e(csrf())?>"><h2>Create an account</h2>
-<?php if($err):?><div class="alert"><?=e($err)?></div><?php endif?>
-<label>Your name<input name="name" required minlength="2" autocomplete="name" value="<?=e($_POST['name']??'')?>"></label>
+<input type="hidden" name="csrf" value="<?=e(csrf())?>"><h2>Sign up</h2>
+<?php if($error):?><div class="alert" role="alert"><?=e($error)?></div><?php endif?>
+<label>Full name<input name="name" required minlength="2" autocomplete="name" value="<?=e($_POST['name']??'')?>"></label>
 <label>Email address<input type="email" name="email" required autocomplete="email" value="<?=e($_POST['email']??'')?>"></label>
-<label>Indian mobile number<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="98765 43210" value="<?=e($_POST['phone']??'')?>"></label>
-<label>I want to<select name="role"><option value="renter">Rent a car</option><option value="host" <?=($_POST['role']??'')==='host'?'selected':''?>>Host my car</option></select></label>
-<label>Password<input type="password" name="password" minlength="10" required autocomplete="new-password"><small class="detail-copy">Use at least 10 characters.</small></label>
-<button class="btn-gold mt-3">Create account &amp; verify phone <i class="fa-solid fa-arrow-right"></i></button>
-<p class="mt-3">Already have an account? <a class="muted-link" href="<?=e(url('index.php?page=login'))?>">Sign in</a></p>
+<label>Mobile number<input name="phone" type="tel" required inputmode="numeric" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210" value="<?=e($_POST['phone']??'')?>"><span class="field-hint">10-digit Indian mobile number</span></label>
+<label>Password<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+<label>Confirm password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label>
+<button class="btn-gold mt-3">Create account <i class="fa-solid fa-arrow-right"></i></button>
+<p class="mt-3">Already registered? <a class="muted-link" href="<?=e(url('index.php?page=login'))?>">Login</a></p>
 </form></div></section>

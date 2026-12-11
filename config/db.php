@@ -2,8 +2,8 @@
 declare(strict_types=1);
 // Small .env reader keeps this XAMPP-friendly without requiring Composer.
 if(!defined('VELOCE_ENV_LOADED')){
-    $envFile=dirname(__DIR__).'/.env';
-    if(is_file($envFile)){
+    foreach([dirname(__DIR__).'/.env.local',dirname(__DIR__).'/.env'] as $envFile){
+        if(!is_file($envFile))continue;
         foreach(file($envFile,FILE_IGNORE_NEW_LINES|FILE_SKIP_EMPTY_LINES) as $line){
             $line=trim($line);if($line===''||str_starts_with($line,'#')||!str_contains($line,'='))continue;
             [$key,$value]=array_map('trim',explode('=',$line,2));
@@ -20,7 +20,7 @@ function db(): PDO {
         // TiDB's Vercel integration uses TIDB_*; XAMPP uses DB_*.
         $host=getenv('DB_HOST')?:getenv('TIDB_HOST')?:'127.0.0.1';
         $port=getenv('DB_PORT')?:getenv('TIDB_PORT')?:'3306';
-        $name=getenv('DB_NAME')?:getenv('TIDB_DATABASE')?:'car_rental';
+        $name=getenv('DB_NAME')?:getenv('TIDB_DATABASE')?:'veloce_demo';
         $user=getenv('DB_USER')?:getenv('TIDB_USER')?:'root';
         $pass=getenv('DB_PASS')?:getenv('TIDB_PASSWORD')?:'';
         $socket=getenv('DB_SOCKET')?:'';

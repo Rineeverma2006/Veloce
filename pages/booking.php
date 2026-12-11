@@ -1,21 +1,91 @@
 <?php
-$id=(int)($_GET['car_id']??0);$q=db()->prepare("SELECT c.*,br.name brand_name FROM cars c JOIN brands br ON br.id=c.brand_id WHERE c.id=? AND c.status='available' AND (NOT EXISTS(SELECT 1 FROM host_car_listings l WHERE l.car_id=c.id) OR EXISTS(SELECT 1 FROM host_car_listings l WHERE l.car_id=c.id AND l.verification_status='approved')) AND NOT EXISTS(SELECT 1 FROM car_documents d WHERE d.car_id=c.id AND (d.status IN('rejected','expired') OR d.expires_on<=CURDATE()))");$q->execute([$id]);$car=$q->fetch();
-if(!$car){?><section class="page-hero"><div class="container"><h1>Choose a car first.</h1><a class="btn-gold" href="<?=e(url('index.php?page=fleet'))?>">Browse fleet</a></div></section><?php return;}
-if(current_user()){$v=db()->prepare('SELECT status,licence_expiry FROM driver_verifications WHERE user_id=? ORDER BY id DESC LIMIT 1');$v->execute([current_user()['id']]);$driver=$v->fetch();if(!$driver||$driver['status']!=='approved'||$driver['licence_expiry']<=date('Y-m-d')){?><section class="page-hero"><div class="container"><div class="eyebrow">ONE MORE STEP</div><h1>Verify before you <em>book.</em></h1><p>Your driver verification must be approved and remain valid through the trip.</p><a class="btn-gold" href="<?=e(url('index.php?page=verification'))?>">Review driver documents <i class="fa-solid fa-arrow-right"></i></a></div></section><?php return;}}
-$listingQ=db()->prepare("SELECT l.*,ci.name city_name FROM host_car_listings l JOIN cities ci ON ci.id=l.city_id WHERE l.car_id=? AND l.verification_status='approved'");$listingQ->execute([$id]);$listing=$listingQ->fetch()?:null;
-$plans=db()->query('SELECT id,name,distance_km,extra_km_rate,price_per_day FROM km_plans WHERE is_active=1 ORDER BY id')->fetchAll();$addons=db()->query('SELECT * FROM addons WHERE active=1 ORDER BY id')->fetchAll();
-$cities=db()->query('SELECT id,name FROM cities WHERE is_active=1 ORDER BY name')->fetchAll();$flash=$_SESSION['booking_error']??'';unset($_SESSION['booking_error']);
-$start=trim((string)($_GET['start_at']??''));$end=trim((string)($_GET['end_at']??''));if(!$start)$start=date('Y-m-d\\TH:i',strtotime('+1 day 10:00'));if(!$end)$end=date('Y-m-d\\TH:i',strtotime('+4 day 10:00'));
+$carId=(int)($_GET['car_id']??0);
+$carQuery=db()->prepare("SELECT c.*,b.name brand_name,ca.name category_name FROM cars c JOIN brands b ON b.id=c.brand_id JOIN categories ca ON ca.id=c.category_id WHERE c.id=? AND c.status='available'");
+$carQuery->execute([$carId]);
+$car=$carQuery->fetch();
+$start=trim((string)($_GET['start_at']??''));
+$end=trim((string)($_GET['end_at']??''));
+if($start==='')$start=date('Y-m-d\\TH:i',strtotime('+1 day 10:00'));
+if($end==='')$end=date('Y-m-d\\TH:i',strtotime('+4 day 10:00'));
+$verified=false;
+if(current_user()){
+    $verificationQuery=db()->prepare("SELECT status,licence_expiry FROM driver_verifications WHERE user_id=? ORDER BY id DESC LIMIT 1");
+    $verificationQuery->execute([current_user()['id']]);
+    $verification=$verificationQuery->fetch();
+    $verified=$verification&&$verification['status']==='approved'&&$verification['licence_expiry']>=(substr($end,0,10));
+}
+$notice=(string)($_SESSION['booking_error']??'');
+unset($_SESSION['booking_error']);
+if(!current_user())$_SESSION['after_login']='index.php?page=booking&car_id='.$carId.'&start_at='.urlencode($start).'&end_at='.urlencode($end);
+if(!$car){http_response_code(404);?>
+<section class="page-hero"><div class="container"><h1>Choose a car first.</h1><a class="btn-gold" href="<?=e(url('index.php?page=fleet'))?>">Browse cars</a></div></section>
+<?php return;}
 ?>
-<section class="page-hero"><div class="container"><div class="eyebrow">RESERVE YOUR DRIVE</div><h1>A few details.<br><em>Then the open road.</em></h1></div></section>
-<section class="section pt-0"><div class="container"><div class="detail-grid"><form class="form-card" id="booking-form"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="car_id" value="<?=e($id)?>"><h2><?=e($car['brand_name'].' '.$car['model'])?></h2><p class="detail-copy"><?=money($car['daily_rate'])?> per day · <?=e($car['transmission'])?> · <?=e($car['seats'])?> seats</p><div id="booking-message" class="alert <?=!$flash?'d-none':''?>" role="status"><?=e($flash)?></div>
-<div class="row"><div class="col-md-6"><label>Trip starts<input id="booking-pickup" name="start_at" required type="datetime-local" value="<?=e($start)?>"></label></div><div class="col-md-6"><label>Trip ends<input id="booking-return" name="end_at" required type="datetime-local" value="<?=e($end)?>"></label></div><div class="col-md-6"><label>City<select id="booking-city" name="city_id" required><option value="">Choose city</option><?php foreach($cities as $city):?><option value="<?=e($city['id'])?>" <?=($listing&&$listing['city_id']==$city['id'])?'selected':''?>><?=e($city['name'])?></option><?php endforeach?></select></label></div><div class="col-md-6"><label>Pickup / return area<input id="booking-location" required name="pickup_location" maxlength="190" value="<?=e($_GET['pickup_area']??$_GET['location']??$listing['city_name']??'')?>" placeholder="Area, airport or any address"></label><a class="pickup-map-link" id="booking-map-link" aria-label="Open pickup area in Google Maps" href="https://www.google.com/maps/search/?api=1&amp;query=India" target="_blank" rel="noopener"><i class="fa-solid fa-map-location-dot"></i> View map</a></div>
-<div class="col-md-6"><label>Rental type<select name="rental_type" id="booking-rental-type"><option value="daily">Daily drive</option><option value="subscription">Subscription (7+ days)</option><option value="weekday_pass">Weekday pass</option></select></label></div><div class="col-md-6"><label>Pickup option<select name="pickup_option" id="booking-pickup-option"><option value="self_pickup">Self pickup · no fee</option><?php if($listing&&(float)$listing['delivery_fee']>0):?><option value="home_delivery">Home delivery · <?=money($listing['delivery_fee'])?></option><option value="airport">Airport pickup · <?=money((float)$listing['delivery_fee']*1.25)?></option><?php endif?></select></label></div>
-<div class="col-md-6"><label>Kilometre plan<select name="km_plan_id" id="booking-km-plan"><?php foreach($plans as $plan):?><option value="<?=e($plan['id'])?>" data-daily="<?=e($plan['price_per_day'])?>" data-extra="<?=e($plan['extra_km_rate'])?>"><?=e($plan['name'])?> · +<?=money($plan['price_per_day'])?> / day</option><?php endforeach?></select></label></div><div class="col-md-6"><label>Co-driver mobile (optional)<input type="tel" name="codriver_phone" placeholder="Invite a verified driver"></label></div></div>
-<h3 class="serif-h mt-4">Make it yours</h3><?php foreach($addons as $a):?><label class="addon-option"><input class="booking-addon" type="checkbox" name="addons[]" value="<?=e($a['id'])?>"> <?=e($a['name'])?> <span>+<?=money($a['daily_rate'],2)?> / day</span></label><?php endforeach?>
-<label>Promo code<input id="coupon-code" name="coupon_code" autocomplete="off" placeholder="Enter code"></label><p id="coupon-status" class="detail-copy" aria-live="polite"></p>
-<h3 class="serif-h mt-4">Test payment</h3><p class="detail-copy">No card details are collected. Choose a test outcome to preview payment success or failure.</p><label>Payment method<select name="payment_method"><option value="card">Card · test mode</option><option value="upi">UPI · simulated</option><option value="cash">Pay at pickup</option></select></label><label>Test result<select name="payment_outcome"><option value="success">Success</option><option value="failure">Failure</option></select></label><button class="btn-gold mt-3" type="submit">Review and reserve <i class="fa-solid fa-arrow-right"></i></button>
-</form><aside class="detail-panel"><div class="eyebrow">YOUR LIVE ESTIMATE</div><h2>Clear from the start.</h2><div class="quote-lines"><div><span><b id="quote-days">—</b> rental days</span><span id="quote-base">₹0</span></div><div><span>KM plan &amp; add-ons</span><span id="quote-addons">₹0</span></div><div><span>Pickup / delivery</span><span id="quote-delivery">₹0</span></div><div><span>Promo savings</span><span id="quote-discount">−₹0</span></div><div><span>GST estimate</span><span id="quote-tax">₹0</span></div><div><span>Refundable security deposit</span><span id="quote-deposit">₹0</span></div><div class="booking-total"><strong>Total due</strong><strong id="quote-total">₹0</strong></div></div><p class="detail-copy" id="quote-error" aria-live="polite">Updating estimate…</p><p class="detail-copy">Final totals are re-calculated and validated by PHP before the reservation is stored.</p></aside></div></div></section>
+<section class="page-hero"><div class="container"><div class="eyebrow">BOOK YOUR CAR</div><h1>Review the <em>details.</em></h1><p><?=e($car['brand_name'].' '.$car['model'])?> · <?=money($car['daily_rate'])?> per day</p></div></section>
+<section class="section pt-0"><div class="container booking-layout">
+<div>
+<?php if($notice):?><div class="alert" role="alert"><?=e($notice)?></div><?php endif?>
+<?php if(!current_user()):?><div class="verification-banner"><div><strong>Login to continue</strong><p>Your dates and car will be kept for checkout.</p></div><div><a class="btn-gold" href="<?=e(url('index.php?page=login'))?>">Login</a> <a class="text-link ms-2" href="<?=e(url('index.php?page=register'))?>">Sign up</a></div></div>
+<?php elseif(!$verified):?><div class="verification-banner"><div><strong>Verification needed before booking</strong><p>Confirm your phone and get admin approval for your driving licence before you reserve.</p></div><a class="btn-gold" href="<?=e(url('index.php?page=verification'))?>">Verify now <i class="fa-solid fa-arrow-right"></i></a></div><?php endif?>
+<form class="form-card booking-form" id="booking-form" data-quote-url="<?=e(url('api/quote.php'))?>" data-create-url="<?=e(url('api/booking-create.php'))?>" data-availability-url="<?=e(url('api/availability.php'))?>">
+<input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="car_id" value="<?=e($carId)?>">
+<h2><?=e($car['brand_name'].' '.$car['model'])?></h2>
+<div class="booking-fields"><label>Pick-up date<input id="booking-pickup" name="start_at" type="datetime-local" min="<?=e(date('Y-m-d\\TH:i'))?>" value="<?=e($start)?>" required></label><label>Return date<input id="booking-return" name="end_at" type="datetime-local" min="<?=e(date('Y-m-d\\TH:i',strtotime('+1 hour')) )?>" value="<?=e($end)?>" required></label><label class="booking-location">Pick-up / return location<input name="pickup_location" maxlength="190" value="<?=e($_GET['pickup_area']??'')?>" required placeholder="Area, landmark or address"></label><label>Coupon code <span class="optional-label">optional</span><input id="coupon-code" name="coupon_code" autocomplete="off" placeholder="WELCOME10"></label><label>Simulated payment method<select name="payment_method"><option value="upi">UPI</option><option value="card">Card</option><option value="cash">Cash at pick-up</option></select></label></div>
+<p class="availability-message" id="availability-message" aria-live="polite">Availability is checked when you confirm.</p>
+<div class="alert d-none" id="booking-message" role="status"></div>
+<?php if($verified):?><button class="btn-gold mt-3" type="submit">Confirm &amp; pay (simulated) <i class="fa-solid fa-arrow-right"></i></button><?php endif?>
+<p class="detail-copy mt-3">No real payment is collected. Booking availability is rechecked in a database transaction before confirmation.</p>
+</form>
+</div>
+<aside class="detail-panel booking-summary"><div class="eyebrow">PRICE BREAKDOWN</div><h2>Your estimate</h2>
+<div class="quote-lines"><div><span id="quote-daily">Daily rent × days</span><span id="quote-base">—</span></div><div><span>Coupon discount</span><span id="quote-discount">—</span></div><div><span>GST (18%)</span><span id="quote-tax">—</span></div><div><span>Refundable deposit</span><span id="quote-deposit">—</span></div><div class="booking-total"><strong>Total</strong><strong id="quote-total">—</strong></div></div>
+<p class="detail-copy" id="quote-status" aria-live="polite">Calculating price…</p>
+</aside>
+</div></section>
 <script>
-(()=>{const form=document.getElementById('booking-form');if(!form)return;const $=id=>document.getElementById(id),message=$('booking-message'),map=$('booking-map-link');let timer;function syncMap(){const city=$('booking-city')?.selectedOptions?.[0]?.textContent||'India',area=$('booking-location')?.value.trim()||'';map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([area,city,'India'].filter(Boolean).join(', '))}$('booking-location')?.addEventListener('input',syncMap);$('booking-city')?.addEventListener('change',syncMap);syncMap();async function quote(){const q=new URLSearchParams({car_id:form.car_id.value,start_at:$('booking-pickup').value,end_at:$('booking-return').value,city_id:form.city_id.value,rental_type:$('booking-rental-type').value,pickup_option:$('booking-pickup-option').value,km_plan_id:$('booking-km-plan').value,coupon:$('coupon-code').value});form.querySelectorAll('.booking-addon:checked').forEach(a=>q.append('addons[]',a.value));try{const r=await fetch('<?=e(url('api/quote.php'))?>?'+q),d=await r.json();if(!r.ok)throw Error(d.message);for(const [id,key] of [['quote-days','days'],['quote-base','base'],['quote-addons','extras'],['quote-delivery','delivery'],['quote-discount','discount'],['quote-tax','tax'],['quote-deposit','deposit'],['quote-total','total']])$(id).textContent=key==='days'?d[key]:'₹'+Number(d[key]).toLocaleString('en-IN');$('quote-error').textContent='';$('coupon-status').textContent=d.coupon_message||''}catch(e){$('quote-error').textContent=e.message;$('quote-total').textContent='—'}}function delayed(){clearTimeout(timer);timer=setTimeout(quote,200)}form.querySelectorAll('input,select').forEach(el=>el.addEventListener(el.type==='text'?'input':'change',delayed));$('coupon-code').addEventListener('input',delayed);form.addEventListener('submit',async ev=>{ev.preventDefault();message.classList.add('d-none');try{const r=await fetch('<?=e(url('api/booking-create.php'))?>',{method:'POST',body:new FormData(form)}),d=await r.json();if(d.redirect){location.href=d.redirect;return}if(!r.ok)throw Error(d.message);location.href=d.redirect}catch(e){message.textContent=e.message;message.classList.remove('d-none')}});quote()})();
+(()=>{
+const form=document.getElementById('booking-form');
+if(!form)return;
+const pickup=document.getElementById('booking-pickup');
+const returned=document.getElementById('booking-return');
+const coupon=document.getElementById('coupon-code');
+const message=document.getElementById('booking-message');
+const availability=document.getElementById('availability-message');
+const status=document.getElementById('quote-status');
+const format=value=>'₹'+Number(value||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+let timer;
+async function refresh(){
+    const params=new URLSearchParams({car_id:form.elements.car_id.value,start_at:pickup.value,end_at:returned.value,coupon:coupon.value});
+    try{
+        const response=await fetch(form.dataset.quoteUrl+'?'+params);
+        const quote=await response.json();
+        if(!response.ok)throw new Error(quote.message||'Could not calculate this price.');
+        document.getElementById('quote-daily').textContent=format(quote.daily_rate)+' × '+quote.days+' days';
+        document.getElementById('quote-base').textContent=format(quote.base);
+        document.getElementById('quote-discount').textContent='−'+format(quote.discount);
+        document.getElementById('quote-tax').textContent=format(quote.tax);
+        document.getElementById('quote-deposit').textContent=format(quote.deposit);
+        document.getElementById('quote-total').textContent=format(quote.total);
+        status.textContent=quote.coupon_message||'Price confirmed by the server.';
+    }catch(error){status.textContent=error.message;document.getElementById('quote-total').textContent='—';}
+    if(pickup.value&&returned.value){
+        const check=new URLSearchParams({car_id:form.elements.car_id.value,start_at:pickup.value,end_at:returned.value});
+        try{const response=await fetch(form.dataset.availabilityUrl+'?'+check);const data=await response.json();availability.textContent=data.message;availability.className='availability-message '+(data.available?'available':'unavailable');}catch(error){availability.textContent='Availability will be checked when you confirm.';}
+    }
+}
+function schedule(){clearTimeout(timer);timer=setTimeout(refresh,200);}
+[pickup,returned,coupon].forEach(input=>input.addEventListener('input',schedule));
+form.addEventListener('submit',async event=>{
+    event.preventDefault();message.classList.add('d-none');
+    const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+        const response=await fetch(form.dataset.createUrl,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}});
+        const data=await response.json();
+        if(!response.ok){if(data.redirect){location.href=data.redirect;return;}throw new Error(data.message||'Could not create this booking.');}
+        location.href=data.redirect;
+    }catch(error){message.textContent=error.message;message.classList.remove('d-none');}
+    finally{button.disabled=false;}
+});
+refresh();
+})();
 </script>

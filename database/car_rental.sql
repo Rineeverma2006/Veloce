@@ -1,153 +1,310 @@
-CREATE DATABASE IF NOT EXISTS car_rental CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE car_rental;
-SET FOREIGN_KEY_CHECKS=0;
-DROP TABLE IF EXISTS app_sessions,booking_addons,payments,reviews,wishlist,bookings,car_images,cars,coupons,addons,contact_messages,newsletter_subscribers,admins,users,categories,brands;
-SET FOREIGN_KEY_CHECKS=1;
-CREATE TABLE app_sessions(id VARCHAR(128) PRIMARY KEY,payload LONGBLOB NOT NULL,expires_at DATETIME NOT NULL,INDEX idx_session_expiry(expires_at)) ENGINE=InnoDB;
-CREATE TABLE users(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,email VARCHAR(190) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,phone VARCHAR(40),license_path VARCHAR(255),status ENUM('active','blocked') NOT NULL DEFAULT 'active',reset_token VARCHAR(100),reset_expires DATETIME,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB;
-CREATE TABLE admins(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,email VARCHAR(190) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB;
-CREATE TABLE brands(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(80) NOT NULL UNIQUE,logo_url VARCHAR(500)) ENGINE=InnoDB;
-CREATE TABLE categories(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(60) NOT NULL UNIQUE,image_url VARCHAR(500)) ENGINE=InnoDB;
-CREATE TABLE cars(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,brand_id INT UNSIGNED NOT NULL,category_id INT UNSIGNED NOT NULL,model VARCHAR(100) NOT NULL,year SMALLINT NOT NULL,daily_rate DECIMAL(10,2) NOT NULL,transmission ENUM('Automatic','Manual') NOT NULL DEFAULT 'Automatic',fuel_type ENUM('Petrol','Diesel','Electric','Hybrid') NOT NULL DEFAULT 'Petrol',seats TINYINT UNSIGNED NOT NULL DEFAULT 5,luggage TINYINT UNSIGNED NOT NULL DEFAULT 3,horsepower SMALLINT UNSIGNED NOT NULL DEFAULT 180,tagline VARCHAR(255),description TEXT,image_url VARCHAR(500),status ENUM('available','maintenance','retired') NOT NULL DEFAULT 'available',featured TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(brand_id) REFERENCES brands(id),FOREIGN KEY(category_id) REFERENCES categories(id),UNIQUE KEY uq_brand_model(brand_id,model),INDEX idx_cars_search(status,category_id,daily_rate),INDEX idx_cars_brand(brand_id)) ENGINE=InnoDB;
-CREATE TABLE car_images(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,car_id INT UNSIGNED NOT NULL,image_path VARCHAR(500) NOT NULL,alt_text VARCHAR(180),sort_order TINYINT UNSIGNED DEFAULT 0,FOREIGN KEY(car_id) REFERENCES cars(id) ON DELETE CASCADE) ENGINE=InnoDB;
-CREATE TABLE bookings(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id INT UNSIGNED NOT NULL,car_id INT UNSIGNED NOT NULL,pickup_date DATE NOT NULL,return_date DATE NOT NULL,pickup_location VARCHAR(190) NOT NULL,dropoff_location VARCHAR(190) NOT NULL,days SMALLINT UNSIGNED NOT NULL,base_amount DECIMAL(10,2) NOT NULL,addons_amount DECIMAL(10,2) NOT NULL DEFAULT 0,discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0,tax_amount DECIMAL(10,2) NOT NULL,total_amount DECIMAL(10,2) NOT NULL,status ENUM('pending','confirmed','active','completed','cancelled','rejected') NOT NULL DEFAULT 'pending',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(car_id) REFERENCES cars(id),INDEX idx_availability(car_id,status,pickup_date,return_date),INDEX idx_booking_user(user_id,created_at)) ENGINE=InnoDB;
-CREATE TABLE addons(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(80) NOT NULL,daily_rate DECIMAL(8,2) NOT NULL,active TINYINT(1) DEFAULT 1) ENGINE=InnoDB;
-CREATE TABLE booking_addons(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,booking_id INT UNSIGNED NOT NULL,addon_id INT UNSIGNED NOT NULL,quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1,unit_price DECIMAL(8,2) NOT NULL,FOREIGN KEY(booking_id) REFERENCES bookings(id) ON DELETE CASCADE,FOREIGN KEY(addon_id) REFERENCES addons(id)) ENGINE=InnoDB;
-CREATE TABLE payments(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,booking_id INT UNSIGNED NOT NULL,amount DECIMAL(10,2) NOT NULL,method ENUM('card','upi','cash') NOT NULL,status ENUM('simulated','paid','refunded','failed') NOT NULL DEFAULT 'simulated',transaction_ref VARCHAR(80),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(booking_id) REFERENCES bookings(id)) ENGINE=InnoDB;
-CREATE TABLE reviews(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id INT UNSIGNED NOT NULL,car_id INT UNSIGNED NOT NULL,booking_id INT UNSIGNED NOT NULL UNIQUE,rating TINYINT UNSIGNED NOT NULL CHECK(rating BETWEEN 1 AND 5),comment TEXT,approved TINYINT(1) DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(car_id) REFERENCES cars(id),FOREIGN KEY(booking_id) REFERENCES bookings(id)) ENGINE=InnoDB;
-CREATE TABLE wishlist(user_id INT UNSIGNED NOT NULL,car_id INT UNSIGNED NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,car_id),FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,FOREIGN KEY(car_id) REFERENCES cars(id) ON DELETE CASCADE) ENGINE=InnoDB;
-CREATE TABLE coupons(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,code VARCHAR(40) NOT NULL UNIQUE,discount_type ENUM('percent','fixed') NOT NULL,discount_value DECIMAL(8,2) NOT NULL,starts_at DATE,ends_at DATE,max_uses INT UNSIGNED,uses INT UNSIGNED NOT NULL DEFAULT 0,active TINYINT(1) DEFAULT 1) ENGINE=InnoDB;
-CREATE TABLE contact_messages(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,email VARCHAR(190) NOT NULL,subject VARCHAR(190),message TEXT NOT NULL,status ENUM('new','read','closed') DEFAULT 'new',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB;
-CREATE TABLE newsletter_subscribers(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,email VARCHAR(190) NOT NULL UNIQUE,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB;
-INSERT INTO brands(name) VALUES('Mercedes-Benz'),('BMW'),('Porsche'),('Audi'),('Tesla'),('Range Rover'),('Lexus'),('Maruti Suzuki'),('Tata'),('Mahindra'),('Hyundai'),('Kia'),('Toyota'),('Honda'),('MG'),('Skoda'),('Volkswagen'),('Renault'),('Nissan');
-INSERT INTO categories(name) VALUES('Sedan'),('SUV'),('Coupe'),('Sports'),('Electric'),('Hatchback');
-INSERT INTO addons(name,daily_rate) VALUES('GPS navigation',8.00),('Child seat',6.00),('Premium coverage',18.00),('Chauffeur service',95.00);
-INSERT INTO coupons(code,discount_type,discount_value,ends_at) VALUES('WELCOME10','percent',10.00,DATE_ADD(CURDATE(),INTERVAL 365 DAY));
-INSERT INTO users(name,email,password_hash,phone) VALUES('Demo Driver','driver@example.com','$2y$12$x5buc13qG7edTCkAXRSMoOo8cA17El0FWj7714oVZLkvUp73SHhqi','+91 98765 43210');
-INSERT INTO admins(name,email,password_hash) VALUES('VELOCE Admin','admin@example.com','$2y$12$x5buc13qG7edTCkAXRSMoOo8cA17El0FWj7714oVZLkvUp73SHhqi');
-INSERT INTO cars(brand_id,category_id,model,year,daily_rate,transmission,fuel_type,seats,luggage,horsepower,tagline,description,featured) VALUES
-(1,1,'E-Class',2025,145,'Automatic','Hybrid',5,3,255,'A polished companion for every city mile.','Quiet refinement with confident long-distance comfort.',1),(1,2,'GLC 300',2025,165,'Automatic','Petrol',5,4,255,'Room to roam.','A versatile SUV with a calm, considered cabin.',1),(1,4,'AMG GT',2024,295,'Automatic','Petrol',2,2,523,'A little more theatre for the open road.','Performance, precision and an unmistakable silhouette.',1),
-(2,1,'5 Series',2025,155,'Automatic','Hybrid',5,3,255,'Business by day. Escape by evening.','Balanced power and considered comfort.',1),(2,2,'X5 xDrive40i',2025,185,'Automatic','Petrol',5,5,375,'Space for the scenic route.','A spacious all-rounder ready for a longer itinerary.',0),(2,3,'4 Series Coupe',2024,139,'Automatic','Petrol',4,2,255,'A sharper way to get there.','Confident coupe lines with a driver-focused feel.',0),
-(3,3,'911 Carrera',2025,340,'Automatic','Petrol',4,2,388,'The long way suddenly makes sense.','Iconic form, immediate response and everyday usability.',1),(3,4,'718 Cayman',2024,265,'Automatic','Petrol',2,2,300,'Built around the drive.','A focused sports car for roads worth remembering.',0),(3,2,'Cayenne',2025,245,'Automatic','Hybrid',5,4,463,'Capability with a sporting edge.','Long-range comfort with a distinctly Porsche character.',0),
-(4,1,'A6 Quattro',2025,139,'Automatic','Hybrid',5,3,261,'Quiet confidence, wherever you land.','A refined cabin and all-weather composure.',0),(4,2,'Q7',2024,175,'Automatic','Petrol',7,5,335,'Bring everyone along.','Three rows, generous luggage and assured comfort.',1),(4,3,'A5 Coupe',2024,129,'Automatic','Petrol',4,2,261,'A city evening, upgraded.','An elegant two-door with a comfortable touring rhythm.',0),
-(5,5,'Model 3 Long Range',2025,119,'Automatic','Electric',5,3,346,'All the quiet, all the way there.','All-electric performance and clean modern comfort.',1),(5,5,'Model Y',2025,135,'Automatic','Electric',5,4,384,'More room for the unexpected.','An electric SUV with flexible luggage capacity.',1),(5,4,'Model S Plaid',2024,259,'Automatic','Electric',5,3,1020,'The future has somewhere to be.','Instant electric acceleration with a premium cabin.',0),
-(6,2,'Range Rover Sport',2025,260,'Automatic','Hybrid',5,4,434,'City arrival. Country departure.','A composed luxury SUV for varied roads and weather.',1),(6,2,'Defender 110',2024,220,'Automatic','Diesel',5,5,296,'Take the route less travelled.','A capable, spacious vehicle built for adventurous itineraries.',0),(6,1,'Range Rover Velar',2024,185,'Automatic','Petrol',5,3,247,'A calmer kind of statement.','Clean design paired with an easy touring experience.',0),
-(7,1,'ES 350',2025,125,'Automatic','Hybrid',5,3,302,'Unhurried, from the first mile.','Quiet ride quality and thoughtful everyday details.',0),(7,2,'RX 350h',2025,165,'Automatic','Hybrid',5,4,246,'Comfort that comes along.','Efficient luxury with room for the whole trip.',0);
-INSERT INTO cars(brand_id,category_id,model,year,daily_rate,transmission,fuel_type,seats,luggage,horsepower,tagline,description,featured) VALUES
-(8,6,'Swift ZXi+',2025,3200,'Manual','Petrol',5,2,89,'Small car. Big weekend energy.','Easy city parking and a lively everyday drive.',1),(8,1,'Dzire ZXi+',2025,3500,'Automatic','Petrol',5,3,80,'A comfortable city-to-city companion.','A practical sedan with room for bags and family.',0),(9,2,'Nexon EV Empowered+',2025,5200,'Automatic','Electric',5,3,142,'Quiet miles, a fresh perspective.','An electric Indian SUV suited to modern city trips.',1),(9,2,'Punch Creative+',2025,3900,'Automatic','Petrol',5,3,87,'Compact outside. Ready for more.','A nimble SUV for city days and quick escapes.',0),(10,2,'Thar LX 4WD',2025,6800,'Manual','Diesel',4,2,130,'Take the scenic route, whatever the road.','A rugged Indian icon for adventurous drives.',1),(10,2,'XUV700 AX7',2025,7500,'Automatic','Diesel',7,5,182,'Bring the whole crew along.','A roomy three-row SUV for family road trips.',0),(11,2,'Creta SX(O)',2025,5900,'Automatic','Petrol',5,4,158,'Made for long weekends and city nights.','A refined SUV with a confident everyday ride.',0),(12,2,'Seltos GTX+',2025,6100,'Automatic','Petrol',5,4,158,'A little more style for every arrival.','A feature-rich SUV for city travel and highways.',0);
-UPDATE cars SET daily_rate=daily_rate*100 WHERE id<=20;
+CREATE DATABASE IF NOT EXISTS veloce_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE veloce_demo;
 
+CREATE TABLE users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  phone VARCHAR(16) NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(24) NOT NULL DEFAULT 'renter',
+  status ENUM('active','blocked') NOT NULL DEFAULT 'active',
+  last_login_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CHECK (CHAR_LENGTH(name)>=2),
+  INDEX idx_users_status(status)
+) ENGINE=InnoDB;
 
--- Expanded India-market self-drive fleet (50+ additional cars).
-INSERT INTO cars(brand_id,category_id,model,year,daily_rate,transmission,fuel_type,seats,luggage,horsepower,tagline,description,featured)
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Baleno Alpha',2025,3200,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Maruti Suzuki Baleno Alpha is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Baleno Alpha')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Brezza ZXi+',2025,4400,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Maruti Suzuki Brezza ZXi+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Brezza ZXi+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Fronx Alpha',2025,3900,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Maruti Suzuki Fronx Alpha is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Fronx Alpha')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Grand Vitara Alpha+',2025,5800,'Automatic','Hybrid',5,3,135,'Made for the miles ahead.', 'Maruti Suzuki Grand Vitara Alpha+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Grand Vitara Alpha+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Ertiga ZXi+',2025,4900,'Automatic','Petrol',7,4,135,'Made for the miles ahead.', 'Maruti Suzuki Ertiga ZXi+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Ertiga ZXi+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Wagon R ZXi+',2025,2600,'Manual','Petrol',5,3,105,'Made for the miles ahead.', 'Maruti Suzuki Wagon R ZXi+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Wagon R ZXi+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Alto K10 VXi+',2025,2300,'Manual','Petrol',5,3,105,'Made for the miles ahead.', 'Maruti Suzuki Alto K10 VXi+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Alto K10 VXi+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Celerio ZXi+',2025,2500,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Maruti Suzuki Celerio ZXi+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Celerio ZXi+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'XL6 Alpha+',2025,5300,'Automatic','Petrol',6,3,135,'Made for the miles ahead.', 'Maruti Suzuki XL6 Alpha+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='XL6 Alpha+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Jimny Alpha',2025,5600,'Automatic','Petrol',4,3,135,'Made for the miles ahead.', 'Maruti Suzuki Jimny Alpha is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Maruti Suzuki' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Jimny Alpha')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Harrier Fearless+',2025,6200,'Automatic','Diesel',5,3,135,'Made for the miles ahead.', 'Tata Harrier Fearless+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Harrier Fearless+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Safari Accomplished+',2025,6900,'Automatic','Diesel',7,4,135,'Made for the miles ahead.', 'Tata Safari Accomplished+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Safari Accomplished+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Altroz XZ+',2025,3100,'Manual','Petrol',5,3,105,'Made for the miles ahead.', 'Tata Altroz XZ+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Altroz XZ+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Tiago XZ+',2025,2600,'Manual','Petrol',5,3,105,'Made for the miles ahead.', 'Tata Tiago XZ+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Tiago XZ+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Curvv Accomplished+',2025,5600,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Tata Curvv Accomplished+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Curvv Accomplished+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Electric'),'Punch EV Empowered+',2025,4100,'Automatic','Electric',5,3,135,'Made for the miles ahead.', 'Tata Punch EV Empowered+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Punch EV Empowered+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'Tigor XZ+',2025,2900,'Manual','Petrol',5,3,105,'Made for the miles ahead.', 'Tata Tigor XZ+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Tata' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Tigor XZ+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Scorpio N Z8L',2025,6700,'Automatic','Diesel',7,4,135,'Made for the miles ahead.', 'Mahindra Scorpio N Z8L is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Mahindra' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Scorpio N Z8L')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'XUV 3XO AX7L',2025,4700,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Mahindra XUV 3XO AX7L is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Mahindra' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='XUV 3XO AX7L')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Bolero B6',2025,3900,'Manual','Diesel',7,4,105,'Made for the miles ahead.', 'Mahindra Bolero B6 is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Mahindra' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Bolero B6')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Thar Roxx AX7L',2025,7400,'Automatic','Diesel',5,3,135,'Made for the miles ahead.', 'Mahindra Thar Roxx AX7L is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Mahindra' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Thar Roxx AX7L')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Bolero Neo N10',2025,4300,'Manual','Diesel',7,4,105,'Made for the miles ahead.', 'Mahindra Bolero Neo N10 is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Mahindra' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Bolero Neo N10')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Electric'),'XUV400 EL Pro',2025,5200,'Automatic','Electric',5,3,135,'Made for the miles ahead.', 'Mahindra XUV400 EL Pro is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Mahindra' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='XUV400 EL Pro')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Venue SX(O)',2025,4700,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Hyundai Venue SX(O) is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Hyundai' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Venue SX(O)')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'Verna SX(O)',2025,5100,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Hyundai Verna SX(O) is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Hyundai' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Verna SX(O)')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'i20 Asta(O)',2025,3500,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Hyundai i20 Asta(O) is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Hyundai' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='i20 Asta(O)')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Alcazar Signature',2025,6500,'Automatic','Diesel',7,4,135,'Made for the miles ahead.', 'Hyundai Alcazar Signature is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Hyundai' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Alcazar Signature')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Exter SX(O)',2025,3600,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Hyundai Exter SX(O) is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Hyundai' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Exter SX(O)')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'Aura SX+',2025,3000,'Manual','Petrol',5,3,105,'Made for the miles ahead.', 'Hyundai Aura SX+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Hyundai' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Aura SX+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Sonet GTX+',2025,4800,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Kia Sonet GTX+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Kia' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Sonet GTX+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Carens Luxury+',2025,5900,'Automatic','Diesel',7,4,135,'Made for the miles ahead.', 'Kia Carens Luxury+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Kia' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Carens Luxury+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Syros HTX+',2025,4500,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Kia Syros HTX+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Kia' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Syros HTX+')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Innova Hycross ZX(O)',2025,8500,'Automatic','Hybrid',7,4,135,'Made for the miles ahead.', 'Toyota Innova Hycross ZX(O) is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Toyota' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Innova Hycross ZX(O)')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Fortuner Legender',2025,10500,'Automatic','Diesel',7,4,135,'Made for the miles ahead.', 'Toyota Fortuner Legender is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Toyota' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Fortuner Legender')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Urban Cruiser Hyryder V',2025,5500,'Automatic','Hybrid',5,3,135,'Made for the miles ahead.', 'Toyota Urban Cruiser Hyryder V is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Toyota' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Urban Cruiser Hyryder V')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Hatchback'),'Glanza V',2025,3300,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Toyota Glanza V is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Toyota' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Glanza V')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Rumion V',2025,5100,'Automatic','Petrol',7,4,135,'Made for the miles ahead.', 'Toyota Rumion V is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Toyota' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Rumion V')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Taisor V Turbo',2025,4300,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Toyota Taisor V Turbo is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Toyota' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Taisor V Turbo')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'Amaze ZX',2025,3200,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Honda Amaze ZX is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Honda' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Amaze ZX')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'City ZX',2025,5100,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Honda City ZX is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Honda' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='City ZX')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Elevate ZX',2025,5200,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Honda Elevate ZX is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Honda' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Elevate ZX')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Hector Sharp Pro',2025,6700,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'MG Hector Sharp Pro is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='MG' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Hector Sharp Pro')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Astor Savvy',2025,5200,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'MG Astor Savvy is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='MG' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Astor Savvy')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Electric'),'Comet EV Exclusive',2025,3500,'Automatic','Electric',4,3,135,'Made for the miles ahead.', 'MG Comet EV Exclusive is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='MG' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Comet EV Exclusive')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Kylaq Prestige',2025,4300,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Skoda Kylaq Prestige is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Skoda' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Kylaq Prestige')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Kushaq Monte Carlo',2025,5700,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Skoda Kushaq Monte Carlo is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Skoda' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Kushaq Monte Carlo')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'Slavia Sportline',2025,5400,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Skoda Slavia Sportline is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Skoda' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Slavia Sportline')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='Sedan'),'Virtus GT Plus',2025,5900,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Volkswagen Virtus GT Plus is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Volkswagen' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Virtus GT Plus')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Taigun GT Plus',2025,5700,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Volkswagen Taigun GT Plus is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Volkswagen' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Taigun GT Plus')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Kiger RXZ',2025,3400,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Renault Kiger RXZ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Renault' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Kiger RXZ')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Triber RXZ',2025,3700,'Manual','Petrol',7,4,105,'Made for the miles ahead.', 'Renault Triber RXZ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Renault' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Triber RXZ')
-UNION ALL
-SELECT b.id,(SELECT id FROM categories WHERE name='SUV'),'Magnite Tekna+',2025,3700,'Automatic','Petrol',5,3,135,'Made for the miles ahead.', 'Nissan Magnite Tekna+ is a practical India-market rental choice with space and comfort for city travel and weekend journeys.',0 FROM brands b WHERE b.name='Nissan' AND NOT EXISTS(SELECT 1 FROM cars x WHERE x.brand_id=b.id AND x.model='Magnite Tekna+');
+CREATE TABLE admins (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(32) NOT NULL DEFAULT 'super_admin',
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  last_login_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (active IN (0,1))
+) ENGINE=InnoDB;
 
-INSERT INTO car_images(car_id,image_path,alt_text,sort_order) SELECT id,image_url,model,1 FROM cars WHERE image_url IS NOT NULL;
-INSERT INTO bookings(user_id,car_id,pickup_date,return_date,pickup_location,dropoff_location,days,base_amount,addons_amount,tax_amount,total_amount,status)
-SELECT u.id,c.id,DATE_ADD(CURDATE(),INTERVAL 20 DAY),DATE_ADD(CURDATE(),INTERVAL 23 DAY),'Mumbai','Mumbai',3,c.daily_rate*3,0,ROUND(c.daily_rate*3*0.18,2),ROUND(c.daily_rate*3*1.18,2),'confirmed' FROM users u JOIN cars c ON c.model='E-Class' JOIN brands b ON b.id=c.brand_id AND b.name='Mercedes-Benz' WHERE u.email='driver@example.com';
-INSERT INTO bookings(user_id,car_id,pickup_date,return_date,pickup_location,dropoff_location,days,base_amount,addons_amount,tax_amount,total_amount,status)
-SELECT u.id,c.id,DATE_SUB(CURDATE(),INTERVAL 20 DAY),DATE_SUB(CURDATE(),INTERVAL 18 DAY),'Airport','Mumbai',2,c.daily_rate*2,0,ROUND(c.daily_rate*2*0.18,2),ROUND(c.daily_rate*2*1.18,2),'completed' FROM users u JOIN cars c ON c.model='Model 3 Long Range' JOIN brands b ON b.id=c.brand_id AND b.name='Tesla' WHERE u.email='driver@example.com';
-INSERT INTO payments(booking_id,amount,method,status,transaction_ref) SELECT id,total_amount,'card','simulated',CONCAT('DEMO-SEED-',id) FROM bookings WHERE user_id=(SELECT id FROM users WHERE email='driver@example.com');
-INSERT INTO reviews(user_id,car_id,booking_id,rating,comment,approved) SELECT b.user_id,b.car_id,b.id,5,'A smooth pickup and a great car for the whole trip.',1 FROM bookings b WHERE b.status='completed' AND b.user_id=(SELECT id FROM users WHERE email='driver@example.com') LIMIT 1;
+CREATE TABLE brands (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+CREATE TABLE categories (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(60) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+CREATE TABLE cars (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  brand_id INT UNSIGNED NOT NULL,
+  category_id INT UNSIGNED NOT NULL,
+  model VARCHAR(100) NOT NULL,
+  year SMALLINT UNSIGNED NOT NULL,
+  daily_rate DECIMAL(10,2) NOT NULL,
+  security_deposit DECIMAL(10,2) NOT NULL DEFAULT 0,
+  transmission ENUM('Automatic','Manual') NOT NULL DEFAULT 'Automatic',
+  fuel_type ENUM('Petrol','Diesel','Electric','Hybrid') NOT NULL DEFAULT 'Petrol',
+  seats TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  luggage TINYINT UNSIGNED NOT NULL DEFAULT 3,
+  horsepower SMALLINT UNSIGNED NOT NULL DEFAULT 150,
+  tagline VARCHAR(255) NULL,
+  description TEXT NULL,
+  image_url VARCHAR(500) NULL,
+  status ENUM('available','maintenance','retired') NOT NULL DEFAULT 'available',
+  featured TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_car_brand_model(brand_id,model),
+  INDEX idx_cars_filter(status,category_id,transmission,fuel_type,daily_rate),
+  CONSTRAINT fk_cars_brand FOREIGN KEY(brand_id) REFERENCES brands(id),
+  CONSTRAINT fk_cars_category FOREIGN KEY(category_id) REFERENCES categories(id),
+  CHECK (daily_rate>0),
+  CHECK (security_deposit>=0),
+  CHECK (seats>0),
+  CHECK (featured IN (0,1))
+) ENGINE=InnoDB;
+
+CREATE TABLE car_images (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  car_id INT UNSIGNED NOT NULL,
+  image_path VARCHAR(500) NOT NULL,
+  alt_text VARCHAR(180) NULL,
+  sort_order TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT fk_car_images_car FOREIGN KEY(car_id) REFERENCES cars(id) ON DELETE CASCADE,
+  INDEX idx_car_images_order(car_id,sort_order)
+) ENGINE=InnoDB;
+
+CREATE TABLE auth_rate_limits (
+  subject_hash CHAR(64) NOT NULL,
+  action VARCHAR(32) NOT NULL,
+  window_started_at DATETIME NOT NULL,
+  hits INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY(subject_hash,action),
+  INDEX idx_auth_rate_window(window_started_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE driver_verifications (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL UNIQUE,
+  licence_number VARCHAR(32) NOT NULL,
+  licence_number_hash CHAR(64) NOT NULL UNIQUE,
+  licence_expiry DATE NOT NULL,
+  government_id_type ENUM('aadhaar','passport','voter_id') NOT NULL,
+  government_id_hash CHAR(64) NOT NULL UNIQUE,
+  government_id_last4 CHAR(4) NOT NULL,
+  licence_front_path VARCHAR(500) NOT NULL,
+  licence_back_path VARCHAR(500) NOT NULL,
+  government_id_path VARCHAR(500) NOT NULL,
+  status ENUM('pending','approved','rejected','expired') NOT NULL DEFAULT 'pending',
+  reviewer_admin_id INT UNSIGNED NULL,
+  reviewer_remarks VARCHAR(1000) NULL,
+  reviewed_at DATETIME NULL,
+  submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_verification_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_verification_admin FOREIGN KEY(reviewer_admin_id) REFERENCES admins(id) ON DELETE SET NULL,
+  INDEX idx_driver_review(status,submitted_at),
+  INDEX idx_driver_expiry(licence_expiry)
+) ENGINE=InnoDB;
+
+CREATE TABLE verification_provider_checks (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  driver_verification_id BIGINT UNSIGNED NOT NULL,
+  provider VARCHAR(32) NOT NULL,
+  decision ENUM('manual_review','verified','failed','error') NOT NULL DEFAULT 'manual_review',
+  face_match ENUM('not_configured','match','no_match','inconclusive') NOT NULL DEFAULT 'not_configured',
+  response_json JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_provider_check_verification FOREIGN KEY(driver_verification_id) REFERENCES driver_verifications(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE coupons (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(40) NOT NULL UNIQUE,
+  discount_type ENUM('percent','fixed') NOT NULL,
+  discount_value DECIMAL(8,2) NOT NULL,
+  max_discount DECIMAL(10,2) NULL,
+  starts_at DATE NULL,
+  ends_at DATE NULL,
+  max_uses INT UNSIGNED NULL,
+  uses INT UNSIGNED NOT NULL DEFAULT 0,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  CHECK (discount_value>0),
+  CHECK (discount_type<>'percent' OR discount_value<=100),
+  CHECK (max_discount IS NULL OR max_discount>=0),
+  CHECK (uses<=max_uses OR max_uses IS NULL)
+) ENGINE=InnoDB;
+
+CREATE TABLE bookings (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  car_id INT UNSIGNED NOT NULL,
+  starts_at DATETIME NOT NULL,
+  ends_at DATETIME NOT NULL,
+  pickup_date DATE NOT NULL,
+  return_date DATE NOT NULL,
+  pickup_location VARCHAR(190) NOT NULL,
+  dropoff_location VARCHAR(190) NOT NULL,
+  days SMALLINT UNSIGNED NOT NULL,
+  base_amount DECIMAL(10,2) NOT NULL,
+  addons_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  promo_code VARCHAR(40) NULL,
+  tax_amount DECIMAL(10,2) NOT NULL,
+  gst_amount DECIMAL(10,2) NOT NULL,
+  deposit_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  total_amount DECIMAL(10,2) NOT NULL,
+  status ENUM('pending','confirmed','completed','cancelled','rejected') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_bookings_user FOREIGN KEY(user_id) REFERENCES users(id),
+  CONSTRAINT fk_bookings_car FOREIGN KEY(car_id) REFERENCES cars(id),
+  INDEX idx_booking_overlap(car_id,status,starts_at,ends_at),
+  INDEX idx_bookings_user(user_id,created_at),
+  INDEX idx_bookings_revenue(status,created_at),
+  CHECK (ends_at>starts_at),
+  CHECK (return_date>pickup_date),
+  CHECK (days>0),
+  CHECK (base_amount>=0 AND discount_amount>=0 AND tax_amount>=0 AND deposit_amount>=0 AND total_amount>=0)
+) ENGINE=InnoDB;
+
+CREATE TABLE payments (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  booking_id INT UNSIGNED NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  method ENUM('upi','card','cash') NOT NULL,
+  status ENUM('simulated','paid','refunded','failed') NOT NULL DEFAULT 'simulated',
+  transaction_ref VARCHAR(80) NOT NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_payments_booking FOREIGN KEY(booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+  INDEX idx_payments_booking(booking_id),
+  CHECK (amount>=0)
+) ENGINE=InnoDB;
+
+CREATE TABLE contact_messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  subject VARCHAR(190) NULL,
+  message TEXT NOT NULL,
+  status ENUM('new','read','closed') NOT NULL DEFAULT 'new',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_contact_status(status,created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE newsletter_subscribers (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE host_car_submissions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  brand_id INT UNSIGNED NOT NULL,
+  category_id INT UNSIGNED NOT NULL,
+  model VARCHAR(100) NOT NULL,
+  model_year SMALLINT UNSIGNED NOT NULL,
+  daily_rate DECIMAL(10,2) NOT NULL,
+  security_deposit DECIMAL(10,2) NOT NULL DEFAULT 0,
+  transmission ENUM('Automatic','Manual') NOT NULL,
+  fuel_type ENUM('Petrol','Diesel','Electric','Hybrid') NOT NULL,
+  seats TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  pickup_area VARCHAR(190) NOT NULL,
+  owner_id_type ENUM('aadhaar','passport','voter_id') NOT NULL,
+  owner_id_hash CHAR(64) NOT NULL,
+  owner_id_last4 CHAR(4) NOT NULL,
+  owner_id_path VARCHAR(500) NOT NULL,
+  registration_last4 CHAR(4) NOT NULL,
+  registration_hash CHAR(64) NOT NULL UNIQUE,
+  rc_path VARCHAR(500) NOT NULL,
+  puc_expiry DATE NOT NULL,
+  puc_path VARCHAR(500) NOT NULL,
+  insurance_expiry DATE NOT NULL,
+  insurance_path VARCHAR(500) NOT NULL,
+  image_url VARCHAR(500) NULL,
+  description TEXT NULL,
+  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  admin_note VARCHAR(1000) NULL,
+  approved_car_id INT UNSIGNED NULL,
+  submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at DATETIME NULL,
+  CONSTRAINT fk_host_submission_user FOREIGN KEY(user_id) REFERENCES users(id),
+  CONSTRAINT fk_host_submission_brand FOREIGN KEY(brand_id) REFERENCES brands(id),
+  CONSTRAINT fk_host_submission_category FOREIGN KEY(category_id) REFERENCES categories(id),
+  CONSTRAINT fk_host_submission_car FOREIGN KEY(approved_car_id) REFERENCES cars(id) ON DELETE SET NULL,
+  INDEX idx_host_submission_review(status,submitted_at),
+  INDEX idx_host_submission_user(user_id,submitted_at),
+  CHECK (daily_rate>0),
+  CHECK (security_deposit>=0),
+  CHECK (seats>0)
+) ENGINE=InnoDB;
+
+CREATE TABLE wishlist (
+  user_id INT UNSIGNED NOT NULL,
+  car_id INT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(user_id,car_id),
+  CONSTRAINT fk_wishlist_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_wishlist_car FOREIGN KEY(car_id) REFERENCES cars(id) ON DELETE CASCADE,
+  INDEX idx_wishlist_car(car_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE audit_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  actor_user_id INT UNSIGNED NULL,
+  actor_admin_id INT UNSIGNED NULL,
+  action VARCHAR(80) NOT NULL,
+  entity_type VARCHAR(40) NOT NULL,
+  entity_id BIGINT UNSIGNED NULL,
+  details_json LONGTEXT NULL,
+  ip_address VARBINARY(16) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_audit_user FOREIGN KEY(actor_user_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_audit_admin FOREIGN KEY(actor_admin_id) REFERENCES admins(id) ON DELETE SET NULL,
+  INDEX idx_audit_entity(entity_type,entity_id,created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE app_sessions (
+  id VARCHAR(128) PRIMARY KEY,
+  payload LONGBLOB NOT NULL,
+  expires_at DATETIME NOT NULL,
+  INDEX idx_session_expiry(expires_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE private_upload_blobs (
+  storage_key VARCHAR(255) PRIMARY KEY,
+  mime_type VARCHAR(100) NOT NULL,
+  contents LONGBLOB NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO brands(name) VALUES('Toyota'),('Maruti Suzuki'),('Hyundai'),('Mahindra'),('Tata');
+INSERT INTO categories(name) VALUES('Sedan'),('SUV'),('Electric'),('Hatchback');
+INSERT INTO cars(brand_id,category_id,model,year,daily_rate,security_deposit,transmission,fuel_type,seats,horsepower,tagline,description,featured) VALUES
+(1,2,'Innova',2025,3200,9000,'Automatic','Diesel',7,168,'Space for every passenger.','A comfortable people mover for family trips and longer journeys.',1),
+(2,2,'Ertiga',2025,2200,7000,'Manual','Petrol',7,103,'A practical drive for the whole family.','A spacious and efficient seven-seat MPV for everyday rentals.',1),
+(3,2,'Creta',2025,2500,8000,'Automatic','Petrol',5,160,'Comfort for the whole route.','A versatile SUV for city errands and weekend plans.',1),
+(4,2,'XUV700',2025,3100,9000,'Automatic','Diesel',7,185,'Bring everyone along.','Seven seats and generous space for family trips.',1),
+(5,3,'Nexon EV',2025,2800,8000,'Automatic','Electric',5,145,'Quiet miles around town.','An electric SUV suited to everyday city driving.',1),
+(2,4,'Baleno',2025,1800,6000,'Manual','Petrol',5,90,'Easy to park, ready to go.','A practical hatchback for uncomplicated travel.',1);
+INSERT INTO coupons(code,discount_type,discount_value,ends_at,active) VALUES('WELCOME10','percent',10,CURDATE()+INTERVAL 365 DAY,1);
+INSERT INTO users(name,email,phone,password_hash,role,status) VALUES('Demo Driver','driver@example.com','+919876543210','$2y$12$x5buc13qG7edTCkAXRSMoOo8cA17El0FWj7714oVZLkvUp73SHhqi','renter','active');
+INSERT INTO admins(name,email,password_hash,role,active) VALUES('VELOCE Admin','admin@example.com','$2y$12$x5buc13qG7edTCkAXRSMoOo8cA17El0FWj7714oVZLkvUp73SHhqi','super_admin',1);
+
+CREATE OR REPLACE VIEW v_booking_details AS
+SELECT b.id AS booking_id,b.user_id,u.name AS customer_name,u.email AS customer_email,b.car_id,br.name AS brand_name,c.model,b.pickup_date,b.return_date,b.days,b.base_amount,b.discount_amount,b.tax_amount,b.deposit_amount,b.total_amount,b.status,b.created_at
+FROM bookings b JOIN users u ON u.id=b.user_id JOIN cars c ON c.id=b.car_id JOIN brands br ON br.id=c.brand_id;
+
+DROP TRIGGER IF EXISTS trg_booking_audit;
+CREATE TRIGGER trg_booking_audit AFTER INSERT ON bookings FOR EACH ROW
+INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,details_json) VALUES(NEW.user_id,'booking.created','booking',NEW.id,JSON_OBJECT('total_amount',NEW.total_amount));
+
+DROP PROCEDURE IF EXISTS sp_revenue_report;
+CREATE PROCEDURE sp_revenue_report(IN report_year INT)
+SELECT DATE_FORMAT(created_at,'%Y-%m') AS revenue_month,COUNT(*) AS booking_count,SUM(total_amount) AS revenue
+FROM bookings WHERE status IN('confirmed','completed') AND YEAR(created_at)=report_year GROUP BY DATE_FORMAT(created_at,'%Y-%m') ORDER BY revenue_month;

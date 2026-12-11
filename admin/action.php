@@ -1,2 +1,32 @@
 <?php
-require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_admin();if($_SERVER['REQUEST_METHOD']!=='POST')go('dashboard.php');verify_csrf();$id=(int)($_POST['id']??0);$action=$_POST['action']??'';$p=db();switch($action){case 'booking_status':$st=$_POST['status']??'';if(in_array($st,['confirmed','active','completed','rejected','cancelled'],true))$p->prepare('UPDATE bookings SET status=? WHERE id=?')->execute([$st,$id]);break;case 'car_status':$p->prepare("UPDATE cars SET status=IF(status='available','maintenance','available') WHERE id=?")->execute([$id]);break;case 'car_add':$brand=(int)$_POST['brand_id'];$cat=(int)$_POST['category_id'];$model=trim($_POST['model']??'');$rate=(float)$_POST['daily_rate'];if($brand&&$cat&&$model&&$rate>0)$p->prepare("INSERT INTO cars(brand_id,category_id,model,year,daily_rate,tagline,description) VALUES(?,?,?,YEAR(CURDATE()),?,'Ready for your next journey','A VELOCE vehicle, maintained for a comfortable and confident drive.')")->execute([$brand,$cat,$model,$rate]);break;case 'user_toggle':$p->prepare("UPDATE users SET status=IF(status='active','blocked','active') WHERE id=?")->execute([$id]);break;case 'message_close':$p->prepare("UPDATE contact_messages SET status='closed' WHERE id=?")->execute([$id]);break;case 'review_toggle':$p->prepare('UPDATE reviews SET approved=1-approved WHERE id=?')->execute([$id]);break;case 'coupon_add':$code=strtoupper(preg_replace('/[^A-Z0-9_-]/','',$_POST['code']??''));$type=$_POST['discount_type']??'percent';$value=(float)($_POST['discount_value']??0);if($code&&in_array($type,['percent','fixed'],true)&&$value>0)$p->prepare('INSERT INTO coupons(code,discount_type,discount_value,ends_at) VALUES(?,?,?,?)')->execute([$code,$type,$value,$_POST['ends_at']?:null]);break;}go('dashboard.php?tab='.(['booking_status'=>'bookings','car_status'=>'cars','car_add'=>'cars','user_toggle'=>'users','message_close'=>'messages','review_toggle'=>'reviews','coupon_add'=>'coupons'][$action]??'overview'));
+require_once __DIR__.'/../includes/session.php';
+require_once __DIR__.'/../includes/functions.php';
+require_admin();
+if($_SERVER['REQUEST_METHOD']!=='POST'){header('Location: dashboard.php');exit;}
+verify_csrf();
+$id=(int)($_POST['id']??0);
+$action=(string)($_POST['action']??'');
+$pdo=db();
+$redirect='dashboard.php';
+if($id>0&&$action==='booking_status'){
+    $status=(string)($_POST['status']??'');
+    if(in_array($status,['confirmed','rejected','completed'],true)){
+        $allowedPrevious=$status==='completed'?'confirmed':'pending';
+        $update=$pdo->prepare('UPDATE bookings SET status=? WHERE id=? AND status=?');
+        $update->execute([$status,$id,$allowedPrevious]);
+        if($update->rowCount())audit_event('booking.'.$status,'booking',$id);
+    }
+    $redirect='bookings.php';
+}elseif($id>0&&$action==='car_status'){
+    $update=$pdo->prepare("UPDATE cars SET status=IF(status='available','maintenance','available') WHERE id=?");
+    $update->execute([$id]);
+    audit_event('car.status_changed','car',$id);
+    $redirect='dashboard.php?tab=cars';
+}elseif($id>0&&$action==='user_toggle'){
+    $update=$pdo->prepare("UPDATE users SET status=IF(status='active','blocked','active') WHERE id=?");
+    $update->execute([$id]);
+    audit_event('user.status_changed','user',$id);
+    $redirect='dashboard.php?tab=users';
+}
+header('Location: '.$redirect);
+exit;
