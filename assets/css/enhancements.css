@@ -1,45 +1,45 @@
 /* VELOCE enhancement layer: theme preference, accessible search controls and motion polish. */
-.theme-toggle{width:37px;height:37px;border:1px solid #ffffff35;background:#ffffff0b;color:#e8ebef;border-radius:50%;display:grid;place-items:center;transition:.25s}.theme-toggle:hover{transform:rotate(-12deg);border-color:var(--gold);color:var(--gold)}
+
 .nav-quick-search{display:flex;align-items:center;gap:8px;margin-left:12px;padding:5px 7px 5px 11px;border:1px solid #ffffff28;background:#ffffff09;min-width:175px}.nav-quick-search>i{color:var(--gold);font-size:11px}.nav-quick-search input{width:105px;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:11px}.nav-quick-search input::placeholder{color:#aeb3bb}.nav-quick-search button{border:0;background:var(--gold);color:#111;padding:6px 9px;font-size:10px}.nav-quick-search:focus-within{border-color:#c8cdd388;box-shadow:0 0 18px #c8cdd31c}
 .booking-modify{max-width:520px}.booking-modify summary{display:inline-flex;cursor:pointer;color:var(--gold);font-size:11px;border-bottom:1px solid #c8cdd355;padding:8px 0}.modify-form{margin-top:12px!important;padding:18px!important}.modify-form label{display:block}.verification-admin-links .text-link{white-space:nowrap}
 .login-visual{isolation:isolate;background:#0b0d12!important}.login-visual:before{content:"";position:absolute;z-index:0;inset:-5%;background:linear-gradient(90deg,#080a0eed 4%,#080a0e80 60%,#080a0e26),linear-gradient(0deg,#080a0e 0%,transparent 48%),var(--login-car) center 53%/cover;animation:login-car-image-drive 18s ease-in-out infinite alternate;will-change:transform,background-position}.login-visual>*{z-index:1}.login-visual h1,.login-visual p,.login-car-caption{position:relative}.login-visual .login-car-caption{position:absolute}.login-wheel{display:none!important}@keyframes login-car-image-drive{0%{transform:scale(1.04) translateX(1%);background-position:46% 52%}100%{transform:scale(1.15) translateX(-1%);background-position:59% 52%}}
 .moment-feature img,.car-image img,.detail-main-image,.gallery-grid img,.gallery-tall img{will-change:transform}.moment-feature:hover img,.car-card:hover .car-image img{transform:scale(1.07)}.detail-main-image{transition:transform 1.1s ease,filter .7s}.car-gallery:hover .detail-main-image{transform:scale(1.025);filter:saturate(1.1)}
-html[data-theme="light"]{--bg:#eef0f3;--panel:#fff;--text:#171b20;--muted:#666e79;--line:rgba(21,29,38,.15);--gold:#596574;--cyan:#303944;color-scheme:light;background:#eef0f3}
-html[data-theme="light"] body{background:#eef0f3;color:#171b20}html[data-theme="light"] body:after{opacity:.012}html[data-theme="light"] .site-nav{background:linear-gradient(#f0f2f5e8,transparent)}html[data-theme="light"] .site-nav.scrolled{background:#f7f8faed;border-color:#1b27321c}html[data-theme="light"] .navbar-brand{color:#151a20!important}html[data-theme="light"] .navbar-nav a{color:#29313a}html[data-theme="light"] .nav-quick-search{background:#fff;border-color:#1b273229}html[data-theme="light"] .nav-quick-search input{color:#111820}html[data-theme="light"] .nav-quick-search input::placeholder{color:#69727e}html[data-theme="light"] .theme-toggle{background:#fff;color:#29313a;border-color:#1b273233}
-html[data-theme="light"] .search-dock,html[data-theme="light"] .filter-panel,html[data-theme="light"] .car-card,html[data-theme="light"] .form-card,html[data-theme="light"] .detail-panel,html[data-theme="light"] .service-card,html[data-theme="light"] .review,html[data-theme="light"] .help-card,html[data-theme="light"] .verification-track,html[data-theme="light"] .admin-card,html[data-theme="light"] .booking-row,html[data-theme="light"] .faq-item,html[data-theme="light"] .spot-card,html[data-theme="light"] .dashboard-tabs,html[data-theme="light"] .car-book-panel,html[data-theme="light"] .trip-map-panel,html[data-theme="light"] .notification-card{background:#fff;color:#171b20;border-color:#1b273221;box-shadow:0 14px 36px #1d28320b}
-html[data-theme="light"] .search-field input,html[data-theme="light"] .search-field select,html[data-theme="light"] .filter-panel input,html[data-theme="light"] .filter-panel select,html[data-theme="light"] .form-card input:not([type=checkbox]):not([type=radio]):not([type=file]),html[data-theme="light"] .form-card select,html[data-theme="light"] .form-card textarea,html[data-theme="light"] .car-book-panel input,html[data-theme="light"] .nav-quick-search input{background-color:#f5f6f8;color:#171b20;border-color:#18202a26}html[data-theme="light"] .search-field select option,html[data-theme="light"] .filter-panel option{background:#fff;color:#171b20}html[data-theme="light"] .detail-copy,html[data-theme="light"] .car-info small,html[data-theme="light"] .car-meta,html[data-theme="light"] .car-host-line,html[data-theme="light"] .help-card p,html[data-theme="light"] .verification-track p{color:#626b76}html[data-theme="light"] .car-spec-grid>div{background:#f8f9fa;color:#171b20}html[data-theme="light"] .car-spec-grid span{color:#65707d}html[data-theme="light"] .detail-description p,html[data-theme="light"] .hero-content>p{color:#e5e7eb}html[data-theme="light"] .page-hero{color:#171b20}html[data-theme="light"] .dashboard-tabs a{color:#29313a}html[data-theme="light"] .site-nav .nav-book{color:#1d2630!important;border-color:#33404d66}html[data-theme="light"] .auth-tabs{background:#eef0f3;border-color:#1b273222}html[data-theme="light"] .auth-tabs button{color:#5a6470}html[data-theme="light"] .auth-tabs button.active{color:#fff;background:#29333e}html[data-theme="light"] .login-form{background:linear-gradient(145deg,#fff,#edf0f3)!important}html[data-theme="light"] .login-form h2,html[data-theme="light"] .login-form label{color:#171b20}html[data-theme="light"] .booking-modify summary{color:#35414d}html[data-theme="light"] .help-bot section{background:#f8f9fb;color:#171b20}html[data-theme="light"] .help-bot header{background:#e8ebef}html[data-theme="light"] .help-bot-log p{background:#e5e8ec;color:#171b20}html[data-theme="light"] .help-bot-log .user-message{background:#596574;color:#fff}html[data-theme="light"] .help-bot input{background:#fff;color:#171b20;border-color:#1b273226}
-html[data-theme="light"] .footer{background:#e5e8ec;color:#171b20}html[data-theme="light"] .footer .text-muted{color:#5f6873!important}html[data-theme="light"] .hero:after{background:linear-gradient(90deg,#080a0e 2%,#080a0ea8 39%,#080a0e16 75%),linear-gradient(0deg,#080a0e 0%,transparent 25%,#080a0e46 100%)}html[data-theme="light"] .hero h1,html[data-theme="light"] .hero-content,html[data-theme="light"] .spot-copy,html[data-theme="light"] .cta-band{color:#fff}
-@media(max-width:991px){.nav-quick-search{margin:12px 0;width:100%}.nav-quick-search input{flex:1;width:auto}.navbar-nav{align-items:stretch!important;gap:10px!important;padding-top:12px}.navbar-nav li{width:100%}.navbar-nav li:has(.theme-toggle){width:auto}.theme-toggle{margin:4px 0}}
+
+
+
+
+
+@media(max-width:991px){.nav-quick-search{margin:12px 0;width:100%}.nav-quick-search input{flex:1;width:auto}.navbar-nav{align-items:stretch!important;gap:10px!important;padding-top:12px}.navbar-nav li{width:100%}}
 @media(prefers-reduced-motion:reduce){.login-visual:before{animation:none!important}.detail-main-image,.moment-feature img,.car-image img{transition:none!important}}
 
-/* Legible neutral light theme across all page families */
-html[data-theme="light"]{--bg:#f1f3f5;--panel:#fff;--text:#161a1f;--muted:#535d68;--line:rgba(22,30,40,.16);color-scheme:light}
-html[data-theme="light"] body{background:#f1f3f5;color:#161a1f}
-html[data-theme="light"] main:not(:has(.hero)) h1,html[data-theme="light"] main:not(:has(.hero)) h2,html[data-theme="light"] main:not(:has(.hero)) h3,html[data-theme="light"] main:not(:has(.hero)) h4,html[data-theme="light"] main:not(:has(.hero)) p,html[data-theme="light"] main:not(:has(.hero)) label,html[data-theme="light"] main:not(:has(.hero)) li,html[data-theme="light"] main:not(:has(.hero)) small,html[data-theme="light"] main:not(:has(.hero)) .muted-link{color:#20262d}
-html[data-theme="light"] main:not(:has(.hero)) .eyebrow,html[data-theme="light"] main:not(:has(.hero)) .text-link{color:#3c4651}
-html[data-theme="light"] .page-hero{color:#171b20;background:linear-gradient(120deg,#e5e8ec,#f4f5f7 68%,#e1e5e9)}
-html[data-theme="light"] .page-hero p,html[data-theme="light"] .page-hero .eyebrow{color:#39434e}
-html[data-theme="light"] .section{color:#171b20}
-html[data-theme="light"] .section h2,html[data-theme="light"] .section h3,html[data-theme="light"] .section p,html[data-theme="light"] .section label,html[data-theme="light"] .section small{color:#20262d}
-html[data-theme="light"] .section .eyebrow,html[data-theme="light"] .section h2 em,html[data-theme="light"] .section .text-link{color:#48535f}
-html[data-theme="light"] .search-field label,html[data-theme="light"] .filter-panel label{color:#4c5662}
-html[data-theme="light"] .search-field input,html[data-theme="light"] .search-field select,html[data-theme="light"] .filter-panel input,html[data-theme="light"] .filter-panel select{color:#161a1f}
-html[data-theme="light"] .search-field input::placeholder,html[data-theme="light"] input::placeholder,html[data-theme="light"] textarea::placeholder{color:#65707d}
-html[data-theme="light"] .category-card,html[data-theme="light"] .category-card h3,html[data-theme="light"] .category-card small{color:#fff}
-html[data-theme="light"] .spotlight .spot-card{color:#fff;background:#171b20}
-html[data-theme="light"] .spotlight .spot-card p,html[data-theme="light"] .spotlight .spot-card .eyebrow{color:#d4d9df}
-html[data-theme="light"] .cta-band,html[data-theme="light"] .quote-section{color:#fff}
-html[data-theme="light"] .stat strong,html[data-theme="light"] .stat span{color:#252b32}
-html[data-theme="light"] .footer{background:#e3e7eb;color:#20262d}
-html[data-theme="light"] .footer a,html[data-theme="light"] .footer h6{color:#20262d}
-html[data-theme="light"] .hero-content>p{color:#f1f3f5}
-html[data-theme="light"] .hero-photo{filter:brightness(.55) saturate(.78)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* Destination tiles use inline dark gradients for the dark theme; switch their surface too. */
-html[data-theme="light"] .city-directory-card{background:linear-gradient(145deg,#fff,#edf0f3)!important;color:#171b20;border-color:#1b273226;box-shadow:0 12px 32px #1d28320c}
-html[data-theme="light"] .city-directory-card .eyebrow,html[data-theme="light"] .city-directory-meta{color:#4b5662}
-html[data-theme="light"] .city-directory-card h2{color:#171b20}
-html[data-theme="light"] .city-directory-card b{color:#35414d}
-html[data-theme="light"] .city-directory-card:hover{border-color:#65707d88;box-shadow:0 18px 38px #1d28321c}
+
+
+
+
+
 
 /* Keep the fleet search controls calm and readable in both themes. */
 .fleet-search-bar{background:linear-gradient(145deg,#171b22e8,#0f1218e8)!important;border:1px solid #cbd2dc20!important;box-shadow:0 14px 34px #0003}
@@ -63,14 +63,14 @@ html[data-theme="light"] .city-directory-card:hover{border-color:#65707d88;box-s
 .location-map-label{position:absolute;left:22px;bottom:20px;padding:10px 14px;border:1px solid #fff2;border-radius:10px;background:#080b10c9;color:#edf0f3;font-size:11px;backdrop-filter:blur(10px)}
 .location-map-label span{display:block;color:#b7bec7;font-size:9px;letter-spacing:1.4px;margin-top:3px}
 @keyframes location-pulse{50%{box-shadow:0 0 0 18px #cbd2dc0a,0 0 50px #cbd2dc99;transform:rotate(-45deg) translateY(-5px)}}
-html[data-theme="light"] .fleet-search-bar{background:linear-gradient(145deg,#fff,#edf0f3)!important;border-color:#1b273226!important;box-shadow:0 14px 36px #1d28320b}
-html[data-theme="light"] .fleet-search-bar label{color:#20262d}
-html[data-theme="light"] .fleet-search-bar input,html[data-theme="light"] .fleet-search-bar select{background:#fff;color:#171b20;border-color:#1b273244}
-html[data-theme="light"] .trip-policy-grid>div{background:#f4f6f8;border-color:#1b273220}
-html[data-theme="light"] .trip-policy-grid>div span{color:#4b5662}
-html[data-theme="light"] .moment-intro h2{color:#20262d}
-html[data-theme="light"] .location-demo{background:linear-gradient(125deg,#e6e9ed,#f7f8fa);border-color:#1b273226}
-html[data-theme="light"] .location-demo:before{background:radial-gradient(ellipse at 50% 50%,#49546120,transparent 47%),linear-gradient(90deg,transparent 49.8%,#25313d14 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#25313d14 50%,transparent 50.2%);background-size:auto,64px 64px,64px 64px}
+
+
+
+
+
+
+
+
 @media(max-width:800px){.fleet-layout>.filter-panel{position:static;max-height:none}.moment-intro h2{white-space:normal}.trip-policy-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.trip-policy-grid{grid-template-columns:1fr}.location-demo{min-height:290px}}
 .hero-beam{background:radial-gradient(ellipse,#e6edf533 0%,#c8cdd318 32%,transparent 70%);animation:beam-drift 5.5s ease-in-out infinite alternate;mix-blend-mode:screen}
@@ -80,11 +80,11 @@ html[data-theme="light"] .location-demo:before{background:radial-gradient(ellips
 .search-dock form{grid-template-columns:minmax(140px,1.1fr) minmax(145px,1fr) minmax(165px,1.15fr) minmax(165px,1.15fr) minmax(130px,.9fr) 58px}.search-dock .search-submit{grid-column:auto;min-height:58px}.search-dock select,.search-dock input{max-width:100%}.location-demo{display:block;text-decoration:none;cursor:pointer}.location-demo:hover .location-pin{filter:brightness(1.08)}@media(max-width:1050px){.search-dock form{grid-template-columns:repeat(3,minmax(0,1fr))}.search-dock .trip-type-tabs{grid-column:1/-1}.search-dock .search-submit{min-height:50px}}@media(max-width:620px){.search-dock form{grid-template-columns:1fr 1fr}.search-dock .search-field{padding:14px}.search-dock .search-submit{grid-column:1/-1}.trip-type-tabs{max-width:100%}}
 
 /* Destination cards keep readable text and their landmark photography in both themes. */
-html[data-theme="light"] .city-directory-card{background:#fff;color:#171b20;border-color:#20283324;box-shadow:0 12px 35px #1018200a}
-html[data-theme="light"] .city-directory-card .city-card-copy h2{color:#171b20}
-html[data-theme="light"] .city-directory-card .city-directory-meta{color:#59636f}
-html[data-theme="light"] .city-directory-card .eyebrow{color:#59636f}
-html[data-theme="light"] .city-directory-card b{color:#394653}
+
+
+
+
+
 
 /* Stable navigation and aligned trip search */
 .site-nav .container{gap:1rem}.navbar-nav{flex-wrap:nowrap}.navbar-nav .nav-item{white-space:nowrap}.navbar-nav .nav-link{font-size:12px;padding-inline:.35rem}.nav-quick-search{flex:0 1 210px}.navbar-nav .dropdown-menu{background:#12161d;border:1px solid #ffffff20;box-shadow:0 14px 45px #0009}.navbar-nav .dropdown-item{padding:.55rem .9rem}.navbar-nav .dropdown-item:hover{background:#262c35;color:#fff}
@@ -104,3 +104,6 @@ html[data-theme="light"] .city-directory-card b{color:#394653}
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1)!important;opacity:1!important;cursor:pointer}input[type="datetime-local"],input[type="date"]{color-scheme:dark}
 .pickup-map-link{display:inline-flex;align-items:center;gap:.35rem;margin-top:.35rem;color:#cbd2dc;font-size:.68rem;line-height:1.2;text-decoration:none;white-space:nowrap}.pickup-map-link:hover{color:#fff}
 .city-directory-search{padding-right:54px!important}.city-search-submit{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:6px;background:linear-gradient(135deg,#f2f4f7,#aeb8c4);color:#171b20;transition:transform .2s,box-shadow .2s}.city-search-submit:hover{transform:translateX(2px);box-shadow:0 0 16px #dce4ef44}
+
+
+

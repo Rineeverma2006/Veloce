@@ -13,7 +13,7 @@ A college-ready PHP 8 / MySQL car rental project with a cinematic dark interface
 - Python MySQL seeder and separate printable HTML invoice generator.
 - India-focused platform phase: renter, host and car verification queues with manual admin review, co-driver verification linkage, and booking date/pickup modification with availability and price recalculation.
 
-- Global fleet search in the navigation, persistent dark/light theme toggle, a header notification inbox, and motion-aware text/image reveals. Ask Veloce offers rule-based answers and keeps recent messages for the browser session.
+- Global fleet search in the navigation, dark-only theme, a header notification inbox, and motion-aware text/image reveals. Ask Veloce offers rule-based answers and keeps recent messages for the browser session.
 - Silver graphite palette, moving highway hero, cloud wipes between pages and sections, animated sign-in, GSAP heading reveals, ScrollTrigger parallax/counters, Swiper vehicle slider, marquees and reduced-motion support.
 
 ## Requirements
@@ -23,9 +23,9 @@ A college-ready PHP 8 / MySQL car rental project with a cinematic dark interface
 - Optional Node.js 20+ and npm are needed only when running the Nodemailer mail worker locally.
 - Optional Python 3.9+ for utilities; network access is needed for CDN fonts, scripts and remote Unsplash images.
 
-## India-market fleet and photos
+## India-market cars and photos
 
-The starter database includes over 70 Indian-market and international variants across Maruti Suzuki, Tata, Mahindra, Hyundai, Kia, Toyota, Honda, MG, Skoda, Volkswagen, Renault, Nissan and other brands. CarWale is used only as a reference for model names and segment specifications; its images are not copied or hotlinked. Each vehicle currently gets an original local SVG illustration clearly labelled as a photo placeholder until locally stored, usage-cleared exact-model photos are added. Indicative mileage/range values are stored in the database. Fleet recommendations default to price: low to high.
+The starter database includes over 70 Indian-market and international variants across Maruti Suzuki, Tata, Mahindra, Hyundai, Kia, Toyota, Honda, MG, Skoda, Volkswagen, Renault, Nissan and other brands. CarWale is used only as a reference for model names and segment specifications; its images are not copied or hotlinked. Cards use 16 optimized local WebP car photos so they load reliably in the demo. Most are representative category imagery; the Tata Nexon, Kia Seltos and Hyundai Creta mappings use model-specific images. Photos are sourced from Unsplash and are not copied or hotlinked from CarWale. Indicative mileage/range values are stored in the database. Car recommendations default to price: low to high.
 
 ## XAMPP setup
 
@@ -154,4 +154,5 @@ The expanded platform flows are added without replacing the original VELOCE page
 
 ### Scope notes for the submission
 
-This is a coursework model, not a production rental operator. Payments and third-party identity screening are simulated/manual; real GPS, keyless entry, roadside dispatch, host payouts and CMS editing are not connected. Model-specific car photos remain clearly marked placeholders pending approved local assets. Do not enter real payment or identity documents unless you have secured and configured the deployment.
+This is a coursework model, not a production rental operator. Payments and third-party identity screening are simulated/manual; real GPS, keyless entry, roadside dispatch, host payouts and CMS editing are not connected. Some listing photos are representative segment images rather than exact trims; no CarWale photos are copied. Do not enter real payment or identity documents unless you have secured and configured the deployment.
+

@@ -60,16 +60,33 @@ function audit_event(string $action,string $entityType,?int $entityId=null,array
         $q->execute([current_user()['id']??null,$_SESSION['admin']['id']??null,$action,$entityType,$entityId,$details?json_encode($details,JSON_UNESCAPED_SLASHES):null,request_ip_binary()]);}catch(Throwable $e){error_log('Audit event failed: '.$e->getMessage());}
 }
 function car_image(array $c,int $i=0):string{
-    // Never render legacy CarWale CDN URLs or other unverified third-party uploads.
+    // Prefer an uploaded, vetted image, then an original representative photo.
     $candidate=(string)($c['image_url']??'');
     $host=strtolower((string)(parse_url($candidate,PHP_URL_HOST)?:''));
     if($candidate!==''&&!preg_match('~(^|\.)carwale\.com$|(^|\.)aeplcdn\.com$~i',$host))return $candidate;
-    $model=(string)($c['model']??'Vehicle');$brand=(string)($c['brand_name']??'');
-    $body=(string)($c['category_name']??'Car');
-    $query=http_build_query(['model'=>$brand.' '.$model,'body'=>$body]);
-    return url('api/placeholder-car.php?'.$query);
+
+    // These local photos are representative category images, never claimed to
+    // be the exact trim/model. Rotating within a body type avoids one image on
+    // every card while keeping nearby listings visually varied.
+    $model=strtolower((string)($c['model']??''));
+    foreach(['nexon'=>'photo-14-tata-nexon.webp','seltos'=>'photo-15-kia-seltos.webp','creta'=>'photo-16-hyundai-creta.webp'] as $needle=>$file){if(str_contains($model,$needle))return url('assets/img/cars/'.$file);}
+    $photoGroups=[
+        'Sedan'=>[9,10,13,4],
+        'Hatchback'=>[4,11,7,13],
+        'SUV'=>[8,13,2],
+        'MUV'=>[8,13,2],
+        'Coupe'=>[1,3,5,6,12],
+        'Sports'=>[1,3,5,6,12],
+        'Electric'=>[13,9,3,8],
+    ];
+    $body=(string)($c['category_name']??'');
+    $photos=$photoGroups[$body]??[1,2,3,4,5,6,7,8,9,10,11,12,13];
+    $key=(string)($c['id']??'').':'.(string)($c['brand_name']??'').':'.(string)($c['model']??'');
+    $slot=(hexdec(substr(hash('sha256',$key),0,7))+$i)%count($photos);
+    return url('assets/img/cars/photo-'.str_pad((string)$photos[$slot],2,'0',STR_PAD_LEFT).'.webp');
 }
-function category_image(array $category,int $i=0):string{if(!empty($category['image_url']))return (string)$category['image_url'];$photos=['photo-1606300605158-684f9d9a89b8','photo-1564844215058-149dcedd814c','photo-1552519507-da3b142c6e3d','photo-1777755259294-14e60d6c4352','photo-1564379905581-4d1322edd283','photo-1714225317039-d685f0e1cd38'];$types=['Sedan'=>0,'SUV'=>1,'Coupe'=>2,'Sports'=>3,'Electric'=>4,'Hatchback'=>5];$slot=$types[$category['name']??'']??($i%count($photos));return 'https://images.unsplash.com/'.$photos[$slot].'?auto=format&fit=crop&w=900&q=85';}
+function category_image(array $category,int $i=0):string{if(!empty($category['image_url'])){$host=strtolower((string)(parse_url((string)$category['image_url'],PHP_URL_HOST)?:''));if(!preg_match('~(^|\.)carwale\.com$|(^|\.)aeplcdn\.com$~i',$host))return (string)$category['image_url'];}$photos=[1,8,5,3,13,11];$types=['Sedan'=>0,'SUV'=>1,'Coupe'=>2,'Sports'=>3,'Electric'=>4,'Hatchback'=>5,'MUV'=>1];$slot=$types[$category['name']??'']??($i%count($photos));return url('assets/img/cars/photo-'.str_pad((string)$photos[$slot],2,'0',STR_PAD_LEFT).'.webp');}
 function json_out(array $d,int $s=200):never{http_response_code($s);header('Content-Type: application/json; charset=utf-8');echo json_encode($d,JSON_UNESCAPED_SLASHES);exit;}
 function days_between(string $a,string $b):int{return max(1,(int)(new DateTimeImmutable($a))->diff(new DateTimeImmutable($b))->days);}
 function money(float|int|string $amount,int $decimals=0):string{$n=number_format((float)$amount,$decimals,'.','');[$whole,$fraction]=array_pad(explode('.',$n,2),2,'');$tail=substr($whole,-3);$head=substr($whole,0,-3);if($head!==''){$groups=[];while(strlen($head)>2){array_unshift($groups,substr($head,-2));$head=substr($head,0,-2);}if($head!=='')array_unshift($groups,$head);$tail=implode(',',$groups).','.$tail;}return '₹'.$tail.($decimals?'.'.$fraction:'');}
+

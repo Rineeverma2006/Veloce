@@ -23,7 +23,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         audit_event('auth.register','user',$userId,['role'=>$role]);
         go('index.php?page=verify');
     }catch(PDOException $e){if(db()->inTransaction())db()->rollBack();$err=$e->getCode()==='23000'?'That email or phone number already has an account.':'Could not create your account. Import the platform foundation SQL and try again.';}
-    catch(Throwable $e){if(db()->inTransaction())db()->rollBack();error_log('Registration failed: '.$e->getMessage());$err='Could not start phone verification. Please try again.';}
+    catch(Throwable $e){if(db()->inTransaction())db()->rollBack();error_log('Registration failed: '.$e->getMessage());$err=(str_contains($e->getMessage(),'OTP_PEPPER')?'Signup verification is not configured for this deployment yet. Please contact support.':'Could not start email verification. Please try again in a moment.');}
 }
 ?>
 <section class="page-hero"><div class="container"><div class="eyebrow">START SOMEWHERE</div><h1>Join the <em>journey.</em></h1></div></section>
@@ -35,6 +35,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 <label>Indian mobile number<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="98765 43210" value="<?=e($_POST['phone']??'')?>"></label>
 <label>I want to<select name="role"><option value="renter">Rent a car</option><option value="host" <?=($_POST['role']??'')==='host'?'selected':''?>>Host my car</option></select></label>
 <label>Password<input type="password" name="password" minlength="10" required autocomplete="new-password"><small class="detail-copy">Use at least 10 characters.</small></label>
-<button class="btn-gold mt-3">Create account &amp; verify email <i class="fa-solid fa-arrow-right"></i></button>
+<button class="btn-gold mt-3">Create account &amp; get verification code <i class="fa-solid fa-arrow-right"></i></button>
 <p class="mt-3">Already have an account? <a class="muted-link" href="<?=e(url('index.php?page=login'))?>">Sign in</a></p>
 </form></div></section>
+
+

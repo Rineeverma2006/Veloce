@@ -1,20 +1,23 @@
 {
-  "license": "Remote Unsplash Source images; replace with locally licensed files for offline use.",
+  "license": "Locally stored optimized car photos sourced from Unsplash; representative vehicle imagery except the listed Tata Nexon, Kia Seltos and Hyundai Creta images. See README for source URLs.",
   "hero": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=90",
   "car_fallbacks": [
-    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1503736334956-4c8f8e92946d?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1489824904134-891ab64532f1?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1606300605158-684f9d9a89b8?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1564379905581-4d1322edd283?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1714225317039-d685f0e1cd38?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1777755259294-14e60d6c4352?auto=format&fit=crop&w=1000&q=85",
-    "https://images.unsplash.com/photo-1564844215058-149dcedd814c?auto=format&fit=crop&w=1000&q=85"
+    "assets/img/cars/photo-01.webp",
+    "assets/img/cars/photo-02.webp",
+    "assets/img/cars/photo-03.webp",
+    "assets/img/cars/photo-04.webp",
+    "assets/img/cars/photo-05.webp",
+    "assets/img/cars/photo-06.webp",
+    "assets/img/cars/photo-07.webp",
+    "assets/img/cars/photo-08.webp",
+    "assets/img/cars/photo-09.webp",
+    "assets/img/cars/photo-10.webp",
+    "assets/img/cars/photo-11.webp",
+    "assets/img/cars/photo-12.webp",
+    "assets/img/cars/photo-13.webp",
+    "assets/img/cars/photo-14-tata-nexon.webp",
+    "assets/img/cars/photo-15-kia-seltos.webp",
+    "assets/img/cars/photo-16-hyundai-creta.webp"
   ],
   "gallery": [
     "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1000&q=80",
@@ -29,5 +32,23 @@
     "https://images.unsplash.com/photo-1777755259294-14e60d6c4352?auto=format&fit=crop&w=900&q=85",
     "https://images.unsplash.com/photo-1564379905581-4d1322edd283?auto=format&fit=crop&w=900&q=85",
     "https://images.unsplash.com/photo-1714225317039-d685f0e1cd38?auto=format&fit=crop&w=900&q=85"
+  ],
+  "car_photo_sources": [
+    "https://images.unsplash.com/photo-1503376780353-7e6692767b70",
+    "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7",
+    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d",
+    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2",
+    "https://images.unsplash.com/photo-1511919884226-fd3cad34687c",
+    "https://images.unsplash.com/photo-1503736334956-4c8f8e92946d",
+    "https://images.unsplash.com/photo-1489824904134-891ab64532f1",
+    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf",
+    "https://images.unsplash.com/photo-1606300605158-684f9d9a89b8",
+    "https://images.unsplash.com/photo-1564379905581-4d1322edd283",
+    "https://images.unsplash.com/photo-1714225317039-d685f0e1cd38",
+    "https://images.unsplash.com/photo-1777755259294-14e60d6c4352",
+    "https://images.unsplash.com/photo-1564844215058-149dcedd814c",
+    "https://images.unsplash.com/photo-1626072484321-73a3f6a7fffb",
+    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d",
+    "https://images.unsplash.com/photo-1619767886558-efdc259cde1a"
   ]
 }

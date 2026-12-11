@@ -8,8 +8,8 @@
  const answer=q=>{
   if(/^(hi|hello|hey|namaste|good morning|good evening)\b/.test(q))return ['Hi! I’m VELOCE’s quick-help assistant. What can I help you with today?',null,['Find a car','Booking help','Driver verification']];
   if(/licen[cs]e|verify|aadhaar|document|kyc|renter/.test(q))return ['Before booking, sign in and submit your driving licence, government ID and selfie. Your documents go to the VELOCE review queue.',['verification','Start renter verification'],['How booking works','Host verification']];
-  if(/book|reserve|availability|date|pickup|rent a car/.test(q))return ['Choose a city and trip times to see matching cars. The fleet checks existing bookings and blocked dates before showing availability.',['fleet','Browse available cars'],['Price details','Search by city']];
-  if(/city|cities|airport|location|where/.test(q))return ['Choose a city and pickup area in the Fleet search. Availability is based on verified listings and the dates you choose.',['fleet','Search cars by city'],['help','Pickup and airport help']];
+  if(/book|reserve|availability|date|pickup|rent a car/.test(q))return ['Choose a city and trip times to see matching cars. The cars search checks existing bookings and blocked dates before showing availability.',['fleet','Browse available cars'],['Price details','Search by city']];
+  if(/city|cities|airport|location|where/.test(q))return ['Choose a city and pickup area in the Cars search. Availability is based on verified listings and the dates you choose.',['fleet','Search cars by city'],['help','Pickup and airport help']];
   if(/cancel|refund|modify|change|extend/.test(q))return ['Open My garage to review an upcoming booking. Eligible trips can be cancelled or extended, with the estimate shown before you confirm.',['dashboard','Open My bookings'],['Help Centre','Get more help']];
   if(/pay|upi|card|price|cost|coupon|deposit|gst|tax/.test(q))return ['Checkout shows the trip fare, add-ons or delivery, GST, deposit and any coupon discount before you confirm. Payments in this demo are simulated.',['fleet','Compare car prices'],['How booking works','Contact support']];
   if(/host|list|owner|earn|car verification/.test(q))return ['Hosts submit their details and car documents for admin review. Approved listings can then be shown to renters.',['host-verification','Start host verification'],['Help Centre','Host help']];
@@ -27,3 +27,4 @@
  log.addEventListener('click',ev=>{const button=ev.target.closest('[data-quick-question]');if(button)respond(button.dataset.quickQuestion)});
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!panel.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.classList.remove('is-open');toggle.focus()}});
 })();
+
