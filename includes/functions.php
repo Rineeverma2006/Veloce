@@ -60,30 +60,16 @@ function audit_event(string $action,string $entityType,?int $entityId=null,array
         $q->execute([current_user()['id']??null,$_SESSION['admin']['id']??null,$action,$entityType,$entityId,$details?json_encode($details,JSON_UNESCAPED_SLASHES):null,request_ip_binary()]);}catch(Throwable $e){error_log('Audit event failed: '.$e->getMessage());}
 }
 function car_image(array $c,int $i=0):string{
-    // Prefer an uploaded, vetted image, then an original representative photo.
+    // Use a photo tied to the exact model when one is registered. Never fill
+    // a card with an unrelated body-style photo just to avoid an empty image.
+    static $modelPhotos=null;
+    $modelPhotos??=require __DIR__.'/../config/car_images.php';
+    $model=trim((string)($c['model']??''));
+    if(isset($modelPhotos[$model]['src'])&&filter_var($modelPhotos[$model]['src'],FILTER_VALIDATE_URL))return $modelPhotos[$model]['src'];
     $candidate=(string)($c['image_url']??'');
     $host=strtolower((string)(parse_url($candidate,PHP_URL_HOST)?:''));
     if($candidate!==''&&!preg_match('~(^|\.)carwale\.com$|(^|\.)aeplcdn\.com$~i',$host))return $candidate;
-
-    // These local photos are representative category images, never claimed to
-    // be the exact trim/model. Rotating within a body type avoids one image on
-    // every card while keeping nearby listings visually varied.
-    $model=strtolower((string)($c['model']??''));
-    foreach(['nexon'=>'photo-14-tata-nexon.webp','seltos'=>'photo-15-kia-seltos.webp','creta'=>'photo-16-hyundai-creta.webp'] as $needle=>$file){if(str_contains($model,$needle))return url('assets/img/cars/'.$file);}
-    $photoGroups=[
-        'Sedan'=>[9,10,13,4],
-        'Hatchback'=>[4,11,7,13],
-        'SUV'=>[8,13,2],
-        'MUV'=>[8,13,2],
-        'Coupe'=>[1,3,5,6,12],
-        'Sports'=>[1,3,5,6,12],
-        'Electric'=>[13,9,3,8],
-    ];
-    $body=(string)($c['category_name']??'');
-    $photos=$photoGroups[$body]??[1,2,3,4,5,6,7,8,9,10,11,12,13];
-    $key=(string)($c['id']??'').':'.(string)($c['brand_name']??'').':'.(string)($c['model']??'');
-    $slot=(hexdec(substr(hash('sha256',$key),0,7))+$i)%count($photos);
-    return url('assets/img/cars/photo-'.str_pad((string)$photos[$slot],2,'0',STR_PAD_LEFT).'.webp');
+    return url('api/placeholder-car.php?model='.rawurlencode(trim((string)($c['brand_name']??'').' '.$model)).'&body='.rawurlencode((string)($c['category_name']??'Car')));
 }
 function category_image(array $category,int $i=0):string{if(!empty($category['image_url'])){$host=strtolower((string)(parse_url((string)$category['image_url'],PHP_URL_HOST)?:''));if(!preg_match('~(^|\.)carwale\.com$|(^|\.)aeplcdn\.com$~i',$host))return (string)$category['image_url'];}$photos=[1,8,5,3,13,11];$types=['Sedan'=>0,'SUV'=>1,'Coupe'=>2,'Sports'=>3,'Electric'=>4,'Hatchback'=>5,'MUV'=>1];$slot=$types[$category['name']??'']??($i%count($photos));return url('assets/img/cars/photo-'.str_pad((string)$photos[$slot],2,'0',STR_PAD_LEFT).'.webp');}
 function json_out(array $d,int $s=200):never{http_response_code($s);header('Content-Type: application/json; charset=utf-8');echo json_encode($d,JSON_UNESCAPED_SLASHES);exit;}

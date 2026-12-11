@@ -25,7 +25,7 @@ A college-ready PHP 8 / MySQL car rental project with a cinematic dark interface
 
 ## India-market cars and photos
 
-The starter database includes over 70 Indian-market and international variants across Maruti Suzuki, Tata, Mahindra, Hyundai, Kia, Toyota, Honda, MG, Skoda, Volkswagen, Renault, Nissan and other brands. CarWale is used only as a reference for model names and segment specifications; its images are not copied or hotlinked. Cards use 16 optimized local WebP car photos so they load reliably in the demo. Most are representative category imagery; the Tata Nexon, Kia Seltos and Hyundai Creta mappings use model-specific images. Photos are sourced from Unsplash and are not copied or hotlinked from CarWale. Indicative mileage/range values are stored in the database. Car recommendations default to price: low to high.
+The starter database includes over 70 Indian-market and international variants across Maruti Suzuki, Tata, Mahindra, Hyundai, Kia, Toyota, Honda, MG, Skoda, Volkswagen, Renault, Nissan and other brands. `config/car_images.php` maps Indian fleet model names to matching photos in their public CarWale galleries; listings without a confirmed model match use a labeled VELOCE illustration instead of an unrelated car photo. Car recommendations default to price: low to high.
 
 ## XAMPP setup
 
@@ -64,9 +64,9 @@ These seeded passwords are for a disposable local demonstration. Change them bef
 
 - New accounts select **Rent a car** or **Host my car**. Host accounts are created as drafts and do not get live listings before verification.
 - Passwords are hashed, login/signup endpoints have persistent IP/account throttles, active/blocked status is checked from the database, and sessions rotate at login.
-- Signup email verification, phone-number lookup login OTP and password reset use hashed, single-use, 10-minute codes with throttling. In local mock mode codes appear for the demo. Production email delivery needs SMTP configuration; phone numbers identify the account and the code is sent to its registered email.
+- Signup is immediate after server-side validation; it creates the account and signs the renter in. Sign-in accepts the same email or Indian mobile number plus password. Signup/login do not require OTP. Password-reset codes remain available only for account recovery.
 - Admin accounts carry `super_admin`, `reviewer`, `operations`, or `finance` roles. The platform migration seeds permission mappings; existing admin routes are mapped to capabilities.
-- A local mock OTP is available for the seeded demo driver after importing the platform migration. Password sign-in remains available.
+- Standard account creation and sign-in work without OTP. OTP challenge tables remain available for account recovery and future provider integration.
 
 ## Python tools
 
@@ -87,7 +87,7 @@ python python/invoice_generator.py 1 invoices/trip.html
 
 `setup_database.py` imports both SQL files into a fresh empty database, uses `DB_*` or `TIDB_*` settings from `.env`, and refuses to overwrite any existing tables. It asks you to type `CREATE`; non-interactive runs require `VELOCE_CONFIRM_CREATE=YES`. `seed_data.py` appends three clearly labelled demo vehicles and a demo guest, and is safe to repeat. `invoice_generator.py` reads an existing booking ID and creates a self-contained HTML invoice that opens or prints in a browser. The seed and invoice scripts use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASS` when supplied; otherwise they use the XAMPP defaults.
 
-To enable transactional email locally, install Node dependencies with `npm install`, set SMTP values in `.env`, and run `node services/mailer/worker.js` in a second terminal. Registration, sign-in OTP, reset, verification review, booking and cancellation messages are queued in MySQL. Without SMTP variables, the worker remains disabled and local mock codes appear on screen.
+To enable transactional email locally, install Node dependencies with `npm install`, set SMTP values in `.env`, and run `node services/mailer/worker.js` in a second terminal. Password recovery, verification review, booking and cancellation messages are queued in MySQL. Without SMTP variables, the worker remains disabled; signup and sign-in do not depend on email.
 
 ## Vercel deployment
 
@@ -97,7 +97,7 @@ The bundled Vercel demo database and uploads are ephemeral. To make accounts and
 
 ## Images and assets
 
-Hero and travel imagery are documented in `assets/images.json`. Vehicle cards use original local SVG illustrations until exact-model, locally licensed photos are available. No CarWale images or CDN URLs are included. Fonts and Bootstrap, Font Awesome, GSAP, ScrollTrigger, Swiper, jQuery and AOS use public CDNs.
+Hero and travel imagery are documented in `assets/images.json`; model-specific fleet photos are mapped in `config/car_images.php`. Where the fleet has no confirmed model photo, the card shows a labeled VELOCE illustration rather than another car. Fonts and Bootstrap, Font Awesome, GSAP, ScrollTrigger, Swiper, jQuery and AOS use public CDNs.
 
 ## Folder guide
 
@@ -142,7 +142,7 @@ The main presentation views are the home page, fleet filters, vehicle detail and
 
 The expanded platform flows are added without replacing the original VELOCE pages. Import the original schema first, then the additive migration once. Before testing, create `C:\\xampp\\htdocs\\car-rental\\.env` from `.env.example`, set `BASE_URL=/car-rental`, start Apache and MySQL, and make sure `PRIVATE_UPLOAD_DIR` points to a writable directory outside `htdocs`.
 
-1. **Foundation, authentication and roles:** `database/platform_foundation.sql`, `.env.example`, `config/`, `includes/functions.php`, `includes/otp.php`, `api/auth-otp.php`, `pages/register.php`, `pages/login.php`, `pages/verify.php`, and admin role guards. Test renter/host signup, email/password login, email OTP, blocked account rejection and admin role login. Local mock mode displays its code. Configure SMTP and `OTP_PROVIDER=smtp` for real email delivery; do not expose mock codes on a real service.
+1. **Foundation, authentication and roles:** `database/platform_foundation.sql`, `.env.example`, `config/`, `includes/functions.php`, `includes/otp.php`, `api/auth-otp.php`, `pages/register.php`, `pages/login.php`, `pages/verify.php`, and admin role guards. Test renter/host signup, email/mobile-and-password login, blocked account rejection and admin role login. Signup and standard sign-in are password-based; SMTP is only needed for password recovery and transactional messages.
 2. **Home, search and vehicle detail:** `pages/home.php`, `pages/fleet.php`, `pages/car.php`, `api/cars.php`, `api/availability.php`, and `assets/js/app.js`. Test brand/category/transmission/fuel/seat/price filters, text search, low-to-high default sort, progressive loading, car details and add-to-wishlist. Search updates by AJAX.
 3. **Verification and review:** `pages/verification.php`, `api/driver-verification.php`, `api/host-verification.php`, `includes/verification_provider.php`, `includes/private_uploads.php`, `api/private-document.php`, `admin/verifications.php`, `admin/verification-review.php`. Test pending, approved and rejected states and verify a renter cannot book without approved driver KYC. Provider checks and face matching use the mock/manual-review adapter.
    Host accounts also get a dedicated **Host & car verification** workspace at `index.php?page=host-verification`. It contains separate host KYC and car document/photo submissions, expiry fields, review status, and links to the admin verification queue. A car is not published until an admin approves it. Co-drivers must have their own approved renter verification before the booking can be confirmed; the booking stores the verified co-driver account and verification record.
