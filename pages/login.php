@@ -3,15 +3,15 @@ $bookingNotice=!empty($_SESSION['booking_login_notice']);unset($_SESSION['bookin
 if($_SERVER['REQUEST_METHOD']==='POST'){
     verify_csrf();$identifier=trim((string)($_POST['identifier']??''));$email='';$phone='';$ip=$_SERVER['REMOTE_ADDR']??'unknown';
     if(filter_var($identifier,FILTER_VALIDATE_EMAIL))$email=strtolower($identifier);
-    else{$digits=preg_replace('/\D/','',$identifier);if(strlen($digits)===12&&str_starts_with($digits,'91'))$digits=substr($digits,2);if(preg_match('/^[6-9][0-9]{9}$/',$digits))$phone='+91'.$digits;}
+    else{$digits=preg_replace('/\D/','',$identifier);if(strlen($digits)===12&&str_starts_with($digits,'91'))$digits=substr($digits,2);if(preg_match('/^[6-9][0-9]{9}$/',$digits))$phone=$digits;}
     if(($email===''&&$phone==='')||strlen((string)($_POST['password']??''))<1)$err='Enter the email address or mobile number you used to sign up, and your password.';
     else try{
     if(!auth_rate_limit($ip,'password_ip',12,15)||!auth_rate_limit($identifier,'password_identifier',6,15))$err='Too many sign-in attempts. Please wait and try again.';
-    else{$s=$email!==''?db()->prepare('SELECT id,name,email,password_hash,status,role FROM users WHERE email=? LIMIT 1'):db()->prepare("SELECT id,name,email,password_hash,status,role FROM users WHERE phone=? OR RIGHT(REPLACE(REPLACE(phone,' ',''),'-',''),10)=? LIMIT 1");$s->execute($email!==''?[$email]:[$phone,substr($phone,-10)]);$u=$s->fetch();
+    else{$s=$email!==''?db()->prepare('SELECT id,name,email,password_hash,status,role FROM users WHERE LOWER(email)=? LIMIT 1'):db()->prepare("SELECT id,name,email,password_hash,status,role FROM users WHERE phone=? OR RIGHT(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+',''),10)=? LIMIT 1");$s->execute($email!==''?[$email]:['+91'.$phone,$phone]);$u=$s->fetch();
         if($u&&$u['status']==='active'&&password_verify((string)($_POST['password']??''),$u['password_hash'])){
             db()->prepare('UPDATE users SET last_login_at=UTC_TIMESTAMP() WHERE id=?')->execute([$u['id']]);session_regenerate_id(true);
             $_SESSION['user']=['id'=>(int)$u['id'],'name'=>$u['name'],'email'=>$u['email'],'role'=>$u['role']];$_SESSION['login_transition']=true;
-            audit_event('auth.password_login','user',(int)$u['id']);$destination=$_SESSION['after_login']??'index.php';unset($_SESSION['after_login']);go($destination);
+            audit_event('auth.password_login','user',(int)$u['id']);$destination=$_SESSION['after_login']??'index.php?page=dashboard';unset($_SESSION['after_login']);if(!is_string($destination)||!str_starts_with($destination,'index.php?page='))$destination='index.php?page=dashboard';go($destination);
         }$err='Those details did not match an active account.';
     }
     }catch(Throwable $e){error_log('Login request failed: '.$e->getMessage());$err='Sign-in is temporarily unavailable. Please try again in a moment.';}
