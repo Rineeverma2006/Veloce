@@ -2,28 +2,30 @@
 declare(strict_types=1);
 require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/booking_pricing.php';require_once __DIR__.'/../includes/mailer.php';
 if($_SERVER['REQUEST_METHOD']!=='POST')json_out(['message'=>'Method not allowed.'],405);verify_csrf();
-if(!current_user()){
-    $query=['page'=>'booking'];
-    foreach(['car_id','city_id','start_at','end_at','rental_type','pickup_location','pickup_option','km_plan_id','coupon_code'] as $key){if(isset($_POST[$key])&&is_scalar($_POST[$key]))$query[$key]=(string)$_POST[$key];}
-    if(isset($_POST['pickup_location'])&&is_scalar($_POST['pickup_location']))$query['pickup_area']=(string)$_POST['pickup_location'];
-    $_SESSION['after_login']='index.php?'.http_build_query($query);
-    $_SESSION['booking_login_notice']='Please log in to book. Your car and trip details will be ready when you return.';
-    json_out(['message'=>'Sign in before reserving this car.','redirect'=>url('index.php?page=login')],401);
+$signedIn=current_user();$uid=(int)($signedIn['id']??0);$newAccount=null;
+$guestName=trim((string)($_POST['guest_name']??''));$guestEmail=strtolower(trim((string)($_POST['guest_email']??'')));$guestDigits=preg_replace('/\D/','',(string)($_POST['guest_phone']??''));$guestPassword=(string)($_POST['guest_password']??'');
+if(!$signedIn){
+    if(strlen($guestDigits)===12&&str_starts_with($guestDigits,'91'))$guestDigits=substr($guestDigits,2);
+    if(strlen($guestName)<2||strlen($guestName)>120||!filter_var($guestEmail,FILTER_VALIDATE_EMAIL)||!preg_match('/^[6-9][0-9]{9}$/',$guestDigits)||strlen($guestPassword)<10)json_out(['message'=>'Enter your name, valid email, Indian mobile number and a password of at least 10 characters.'],422);
+    if(!auth_rate_limit($_SERVER['REMOTE_ADDR']??'unknown','guest_booking',8,15)||!auth_rate_limit($guestEmail,'guest_booking_email',5,60))json_out(['message'=>'Too many booking attempts. Please wait and try again.'],429);
+    $emailQ=db()->prepare('SELECT id,name,email,password_hash,status,role FROM users WHERE LOWER(email)=? LIMIT 1');$emailQ->execute([$guestEmail]);$emailUser=$emailQ->fetch();
+    $phoneQ=db()->prepare("SELECT id,name,email,password_hash,status,role FROM users WHERE RIGHT(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'+',''),10)=? LIMIT 1");$phoneQ->execute([$guestDigits]);$phoneUser=$phoneQ->fetch();
+    if($emailUser&&$phoneUser&&(int)$emailUser['id']!==(int)$phoneUser['id'])json_out(['message'=>'That email and mobile belong to different accounts. Check the details and try again.'],409);
+    $existing=$emailUser?:$phoneUser;
+    if($existing){if($existing['status']!=='active'||!password_verify($guestPassword,$existing['password_hash']))json_out(['message'=>'An account already uses that email or mobile. Enter its password to book, or correct the details.'],409);$uid=(int)$existing['id'];$newAccount=['id'=>$uid,'name'=>$existing['name'],'email'=>$existing['email'],'role'=>$existing['role']];}
 }
-$uid=(int)current_user()['id'];$id=(int)($_POST['car_id']??0);$cityId=(int)($_POST['city_id']??0);$startText=trim((string)($_POST['start_at']??''));$endText=trim((string)($_POST['end_at']??''));
+$id=(int)($_POST['car_id']??0);$cityId=(int)($_POST['city_id']??0);$startText=trim((string)($_POST['start_at']??''));$endText=trim((string)($_POST['end_at']??''));
 $rental=(string)($_POST['rental_type']??'daily');$pickupOption=(string)($_POST['pickup_option']??'self_pickup');$planId=(int)($_POST['km_plan_id']??0);$pickup=trim((string)($_POST['pickup_location']??''));$pay=(string)($_POST['payment_method']??'card');$outcome=(string)($_POST['payment_outcome']??'success');$code=strtoupper(trim((string)($_POST['coupon_code']??'')));
 if(strlen($pickup)<2||strlen($pickup)>190||!in_array($pay,['card','upi','cash'],true)||!in_array($outcome,['success','failure'],true))json_out(['message'=>'Check the pickup details and payment choice.'],422);
-$driver=db()->prepare("SELECT status,licence_expiry,date_of_birth FROM driver_verifications WHERE user_id=? ORDER BY id DESC LIMIT 1");$driver->execute([$uid]);$verification=$driver->fetch();
-if(!$verification||$verification['status']!=='approved')json_out(['message'=>'An approved driver verification is required before you can reserve.','redirect'=>url('index.php?page=verification')],403);
 $pdo=db();$pdo->beginTransaction();
 try{
+    if(!$uid){$guestPhone='+91'.$guestDigits;$pdo->prepare("INSERT INTO users(name,email,password_hash,phone,role) VALUES(?,?,?,?,'renter')")->execute([$guestName,$guestEmail,password_hash($guestPassword,PASSWORD_DEFAULT),$guestPhone]);$uid=(int)$pdo->lastInsertId();$pdo->prepare("INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE name='renter'")->execute([$uid]);$newAccount=['id'=>$uid,'name'=>$guestName,'email'=>$guestEmail,'role'=>'renter'];}
     // Lock the vehicle row, then re-check bookings and host blackout dates in the same transaction.
     $lock=$pdo->prepare("SELECT c.id,c.daily_rate,c.model,b.name brand_name,l.city_id,l.delivery_fee,l.security_deposit FROM cars c JOIN brands b ON b.id=c.brand_id LEFT JOIN host_car_listings l ON l.car_id=c.id AND l.verification_status='approved' WHERE c.id=? AND c.status='available' FOR UPDATE");$lock->execute([$id]);$car=$lock->fetch();if(!$car)throw new RuntimeException('This vehicle is no longer available.');
     $quote=booking_quote($pdo,$id,$cityId,$startText,$endText,$rental,$pickupOption,$planId,$_POST['addons']??[],$code);
-    if($verification['licence_expiry']<$quote['end']->format('Y-m-d'))throw new RuntimeException('Your licence must remain valid through the full return date.');
     $busy=$pdo->prepare("SELECT COUNT(*) FROM bookings WHERE car_id=? AND status IN('pending','confirmed','active') AND COALESCE(starts_at,CONCAT(pickup_date,' 00:00:00'))<? AND COALESCE(ends_at,CONCAT(return_date,' 00:00:00'))>? FOR UPDATE");$busy->execute([$id,$quote['end']->format('Y-m-d H:i:s'),$quote['start']->format('Y-m-d H:i:s')]);
     $blackout=$pdo->prepare('SELECT COUNT(*) FROM car_blackout_dates WHERE car_id=? AND starts_at<? AND ends_at>?');$blackout->execute([$id,$quote['end']->format('Y-m-d H:i:s'),$quote['start']->format('Y-m-d H:i:s')]);if((int)$busy->fetchColumn()||(int)$blackout->fetchColumn())throw new RuntimeException('This car is already reserved or blocked during part of that time.');
-    $drop=$pickup;$status=$outcome==='success'?'pending':'rejected';$tax=$quote['tax'];$total=$quote['total'];$days=$quote['days'];$start=$quote['start'];$end=$quote['end'];$baseDate=$start->format('Y-m-d');$endDate=$end->format('Y-m-d');$coDriver=null;
+    $drop=$pickup;$status=$outcome==='success'?'confirmed':'rejected';$tax=$quote['tax'];$total=$quote['total'];$days=$quote['days'];$start=$quote['start'];$end=$quote['end'];$baseDate=$start->format('Y-m-d');$endDate=$end->format('Y-m-d');$coDriver=null;
     $coPhone=preg_replace('/\D/','',(string)($_POST['codriver_phone']??''));if($coPhone!==''){
         if(strlen($coPhone)===12&&str_starts_with($coPhone,'91'))$coPhone=substr($coPhone,2);if(!preg_match('/^[6-9][0-9]{9}$/',$coPhone))throw new RuntimeException('Enter a valid co-driver Indian mobile number.');
         $cq=$pdo->prepare("SELECT u.id,v.id verification_id,v.licence_expiry FROM users u JOIN driver_verifications v ON v.user_id=u.id WHERE REPLACE(REPLACE(u.phone,' ',''),'-','')=? AND u.status='active' AND v.status='approved' ORDER BY v.id DESC LIMIT 1");$cq->execute(['+91'.$coPhone]);$coDriver=$cq->fetch();
@@ -36,8 +38,9 @@ try{
     if($quote['coupon']&&$outcome==='success')$pdo->prepare('UPDATE coupons SET uses=uses+1 WHERE id=?')->execute([$quote['coupon']['id']]);
     $paymentStatus=$outcome==='success'?'simulated':'failed';$ref='TEST-'.strtoupper(bin2hex(random_bytes(6)));
     $pdo->prepare('INSERT INTO payments(booking_id,amount,method,status,transaction_ref) VALUES(?,?,?,?,?)')->execute([$bookingId,$total,$pay,$paymentStatus,$ref]);
-    if($outcome==='success')$pdo->prepare('INSERT INTO notifications(user_id,type,title,body,action_url) VALUES(?,?,?,?,?)')->execute([$uid,'booking_created','Reservation received','Your reservation request #'.$bookingId.' is saved. The host will confirm it.','index.php?page=dashboard']);
+    if($outcome==='success')$pdo->prepare('INSERT INTO notifications(user_id,type,title,body,action_url) VALUES(?,?,?,?,?)')->execute([$uid,'booking_created','Booking confirmed','Your booking #'.$bookingId.' is confirmed and saved in My bookings.','index.php?page=dashboard']);
     $pdo->commit();audit_event($outcome==='success'?'booking.created':'payment.test_failed','booking',$bookingId,['method'=>$pay,'rental_type'=>$rental]);
-    if($outcome==='success')queue_user_email($uid,'Booking request received · VELOCE','booking',['heading'=>'Your drive request is in','message'=>'Your booking request #'.$bookingId.' was saved. The host will confirm it.','details'=>($car['brand_name'].' '.$car['model'])."\n".$start->format('d M Y, H:i').' – '.$end->format('d M Y, H:i')."\nPickup: ".$pickup."\nTotal: ₹".number_format($total,0,'.',',')]);
-    $_SESSION['last_booking']=$bookingId;json_out(['message'=>$outcome==='success'?'Reservation created. Payment is simulated.':'The simulated payment failed; no reservation was confirmed.','redirect'=>url($outcome==='success'?'index.php?page=success&id='.$bookingId:'index.php?page=payment-failed&id='.$bookingId)]);
-}catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();json_out(['message'=>$e->getMessage()],422);}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Booking creation error: '.$e->getMessage());json_out(['message'=>'Reservation could not be saved. Refresh and try again.'],500);}
+    if($newAccount){session_regenerate_id(true);$_SESSION['user']=$newAccount;$_SESSION['login_transition']=true;}
+    if($outcome==='success')queue_user_email($uid,'Booking confirmed · VELOCE','booking',['heading'=>'Your drive is confirmed','message'=>'Your booking #'.$bookingId.' is confirmed and saved to My bookings.','details'=>($car['brand_name'].' '.$car['model'])."\n".$start->format('d M Y, H:i').' – '.$end->format('d M Y, H:i')."\nPickup: ".$pickup."\nTotal: ₹".number_format($total,0,'.',',')]);
+    $_SESSION['last_booking']=$bookingId;json_out(['message'=>$outcome==='success'?'Booking confirmed. Your profile is ready. Payment is simulated.':'The simulated payment failed; no reservation was confirmed.','redirect'=>url($outcome==='success'?'index.php?page=success&id='.$bookingId:'index.php?page=payment-failed&id='.$bookingId)]);
+}catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();json_out(['message'=>$e->getMessage()],422);}catch(PDOException $e){if($pdo->inTransaction())$pdo->rollBack();if($e->getCode()==='23000')json_out(['message'=>'That email or mobile already has an account. Re-enter the account password in the booking form and try again.'],409);error_log('Booking database error: '.$e->getMessage());json_out(['message'=>'Reservation could not be saved. Please try again.'],500);}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Booking creation error: '.$e->getMessage());json_out(['message'=>'Reservation could not be saved. Refresh and try again.'],500);}
