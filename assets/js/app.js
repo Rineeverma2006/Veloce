@@ -19,6 +19,67 @@
   }
   updateMapLink('home-area', 'home-city', 'home-map-link');
   updateMapLink('filter-pickup-area', 'filter-city', 'fleet-map-link');
+  const faqSearch = $('#help-faq-search');
+  faqSearch?.addEventListener('input', () => {
+    const query = faqSearch.value.trim().toLocaleLowerCase('en-IN');
+    const faqs = $$('#help-faq-list [data-help-faq]');
+    let visible = 0;
+    faqs.forEach((faq) => {
+      const show = !query || faq.textContent.toLocaleLowerCase('en-IN').includes(query);
+      faq.hidden = !show;
+      if (show) visible++;
+    });
+    $('#help-faq-status').textContent = `${visible} helpful answer${visible === 1 ? '' : 's'}`;
+    $('#help-faq-empty').hidden = visible > 0;
+  });
+
+  // Load only the signed-in user's inbox and mark notifications read in place.
+  const notificationBox = $('#notification-items');
+  const notificationToggle = $('#notification-toggle');
+  if (notificationBox && notificationToggle) {
+    let inboxLoaded = false;
+    const badge = $('#notification-count');
+    const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
+    async function loadNotifications(force = false) {
+      if (inboxLoaded && !force) return;
+      notificationBox.innerHTML = '<p class="notification-empty">Loading your updates…</p>';
+      try {
+        const response = await fetch(notificationBox.dataset.endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Updates could not be loaded.');
+        const unread = Number(data.unread) || 0;
+        badge.hidden = unread < 1;
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        $('#notification-caption').textContent = unread ? `${unread} unread` : 'All caught up';
+        if (!data.items?.length) notificationBox.innerHTML = '<p class="notification-empty">No updates yet. Booking activity will appear here.</p>';
+        else notificationBox.innerHTML = data.items.map((item) => {
+          const appRoot = new URL('../', notificationBox.dataset.endpoint).href;
+          const rawAction = String(item.action_url || '').replace(/^\/+/, '');
+          const action = /^index\.php(?:[?#]|$)/.test(rawAction) ? new URL(rawAction, appRoot.endsWith('/') ? appRoot : `${appRoot}/`).href : '';
+          return `<article class="notification-item ${item.read_at ? '' : 'is-unread'}" data-notification-id="${Number(item.id)}"><div><strong>${escapeText(item.title)}</strong><p>${escapeText(item.body)}</p><small>${escapeText(item.created_at)}</small></div><div class="notification-actions">${action ? `<a href="${escapeText(action)}">Open</a>` : ''}${!item.read_at ? '<button type="button" data-mark-read>Mark read</button>' : ''}</div></article>`;
+        }).join('');
+        inboxLoaded = true;
+      } catch (error) { notificationBox.innerHTML = `<p class="notification-empty">${escapeText(error.message)}</p>`; }
+    }
+    notificationToggle.addEventListener('show.bs.dropdown', () => loadNotifications());
+    loadNotifications();
+    notificationBox.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-mark-read]');
+      const item = button?.closest('[data-notification-id]');
+      if (!item) return;
+      button.disabled = true;
+      try {
+        const body = new URLSearchParams({ id: item.dataset.notificationId, csrf: notificationBox.dataset.csrf || '' });
+        const appRoot = new URL('../', notificationBox.dataset.endpoint).href;
+        const readEndpoint = new URL('api/notifications-read.php', appRoot.endsWith('/') ? appRoot : `${appRoot}/`);
+        const response = await fetch(readEndpoint, { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not update this notification.');
+        inboxLoaded = false;
+        await loadNotifications(true);
+      } catch (error) { button.disabled = false; showToast(error.message); }
+    });
+  }
 
   // Live city directory search is kept in the shared asset so it remains
   // available even when browsers block page-level inline scripts.
@@ -156,19 +217,23 @@
   if (fleetGrid) {
     let filterTimer;
     let activeRequest;
+    let currentPage = 0;
+    const loadMore = $('#fleet-load-more');
     const filterInputs = [
-      '#filter-search', '#filter-type', '#filter-transmission', '#filter-fuel', '#filter-seats',
+      '#filter-search', '#filter-brand', '#filter-type', '#filter-transmission', '#filter-fuel', '#filter-seats',
       '#filter-price', '#filter-sort', '#filter-city', '#filter-start-at',
       '#filter-end-at', '#filter-host-rating', '#filter-delivery', '#filter-rental-type'
     ].map((selector) => $(selector)).filter(Boolean);
 
-    async function loadFleet() {
+    async function loadFleet(append = false) {
       activeRequest?.abort();
       activeRequest = new AbortController();
+      if (!append) currentPage = 0;
       fleetGrid.setAttribute('aria-busy', 'true');
-      fleetGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      if (!append) fleetGrid.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
       const params = new URLSearchParams({
         q: $('#filter-search')?.value.trim() || '',
+        brand: $('#filter-brand')?.value || '',
         type: $('#filter-type')?.value || '',
         transmission: $('#filter-transmission')?.value || '',
         fuel: $('#filter-fuel')?.value || '',
@@ -181,24 +246,29 @@
         pickup_area: $('#filter-pickup-area')?.value.trim() || '',
         host_rating: $('#filter-host-rating')?.value || '0',
         delivery: $('#filter-delivery')?.checked ? '1' : '',
-        rental_type: $('#filter-rental-type')?.value || new URLSearchParams(location.search).get('rental_type') || 'daily'
+        rental_type: $('#filter-rental-type')?.value || new URLSearchParams(location.search).get('rental_type') || 'daily',
+        page: String(append ? currentPage + 1 : 1)
       });
       if ($('#filter-price') && $('#price-value')) {
         $('#price-value').textContent = '₹' + Number($('#filter-price').value).toLocaleString('en-IN');
       }
       try {
-        const endpoint = fleetGrid.dataset.api || 'api/cars.php';
+        const endpoint = fleetGrid.dataset.api || new URL('api/cars.php', document.baseURI).href;
         const response = await fetch(endpoint + '?' + params, {
           headers: { Accept: 'application/json' }, signal: activeRequest.signal
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || 'Could not load the fleet.');
-        fleetGrid.innerHTML = result.html || `<div class="empty-state">${result.message || 'No cars match. Try widening your search.'}</div>`;
+        if (append) fleetGrid.insertAdjacentHTML('beforeend', result.html || '');
+        else fleetGrid.innerHTML = result.html || `<div class="empty-state">${result.message || 'No cars match. Try widening your search.'}</div>`;
+        currentPage = Number(result.page) || (append ? currentPage + 1 : 1);
+        if (loadMore) { loadMore.hidden = !result.has_more; loadMore.disabled = false; }
         const count = $('#result-count');
-        if (count) count.textContent = `${result.count || 0} vehicles available`;
+        if (count) count.textContent = `${fleetGrid.querySelectorAll('.car-card').length} cars shown · sorted by price`;
       } catch (error) {
         if (error.name === 'AbortError') return;
-        fleetGrid.innerHTML = `<div class="empty-state">${error.message || 'Could not load the fleet. Please retry.'}</div>`;
+        if (!append) fleetGrid.innerHTML = `<div class="empty-state">${error.message || 'Could not load the fleet. Please retry.'}</div>`;
+        if (loadMore) loadMore.disabled = false;
       } finally {
         fleetGrid.removeAttribute('aria-busy');
       }
@@ -212,6 +282,7 @@
       input.addEventListener('change', scheduleFleetLoad);
     });
     loadFleet();
+    loadMore?.addEventListener('click', () => { loadMore.disabled = true; loadFleet(true); });
   }
 
   const newsletter = $('.newsletter');

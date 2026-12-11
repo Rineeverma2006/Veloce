@@ -4,6 +4,7 @@
 .env.*
 !.env.example
 share_router.php
+node_modules
 **/__pycache__
 uploads/licenses
 uploads/cars

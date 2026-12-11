@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';
 
-$q=trim((string)($_GET['q']??''));$type=trim((string)($_GET['type']??''));$transmission=trim((string)($_GET['transmission']??''));
+$q=trim((string)($_GET['q']??''));$type=trim((string)($_GET['type']??''));$brandId=max(0,(int)($_GET['brand']??0));$transmission=trim((string)($_GET['transmission']??''));
 $fuel=trim((string)($_GET['fuel']??''));$seats=(int)($_GET['seats']??0);$max=max(0,(float)($_GET['max_price']??100000));
 $sort=(string)($_GET['sort']??'price_asc');$cityId=(int)($_GET['city']??0);$requestedCityName=$cityId>0?'':'India · demo fleet';if($cityId>0){$cityNameQuery=db()->prepare('SELECT name FROM cities WHERE id=? AND is_active=1');$cityNameQuery->execute([$cityId]);$requestedCityName=(string)($cityNameQuery->fetchColumn()?:'India · demo fleet').' · demo fleet';}$hostRating=max(0,min(5,(float)($_GET['host_rating']??0)));
 $delivery=($_GET['delivery']??'')==='1';$rentalType=(string)($_GET['rental_type']??'daily');
@@ -20,6 +20,7 @@ $sql="SELECT c.*,b.name brand_name,ca.name category_name,COALESCE(h.rating,0) ho
  AND NOT EXISTS(SELECT 1 FROM car_documents cd WHERE cd.car_id=c.id AND (cd.status IN('rejected','expired') OR cd.expires_on<=CURDATE()))";
 $params=[$requestedCityName,$max];
 if($q!==''){$sql.=' AND (c.model LIKE ? OR b.name LIKE ?)';array_push($params,'%'.$q.'%','%'.$q.'%');}
+if($brandId>0){$sql.=' AND c.brand_id=?';$params[]=$brandId;}
 if($type!==''){$sql.=' AND ca.name=?';$params[]=$type;}
 if($transmission!==''){$sql.=' AND c.transmission=?';$params[]=$transmission;}
 if($fuel!==''){$sql.=' AND c.fuel_type=?';$params[]=$fuel;}
@@ -39,7 +40,8 @@ if($start!==''){
 }
 $order=['price_asc'=>'c.daily_rate ASC','price_desc'=>'c.daily_rate DESC','rating'=>'car_rating DESC,c.daily_rate ASC','distance'=>$cityId>0?'CASE WHEN ci.id=? THEN 0 WHEN ci.id IS NULL THEN 1 ELSE 2 END,c.daily_rate ASC':'c.daily_rate ASC','name'=>'b.name,c.model','featured'=>'c.featured DESC,car_rating DESC,c.id'];
 $sql.=' ORDER BY '.($order[$sort]??$order['price_asc']);if($sort==='distance'&&$cityId>0)$params[]=$cityId;
-$sql.=' LIMIT 60';$stmt=db()->prepare($sql);$stmt->execute($params);$cars=$stmt->fetchAll();
+$page=max(1,(int)($_GET['page']??1));$pageSize=20;$offset=($page-1)*$pageSize;
+$sql.=' LIMIT '.($pageSize+1).' OFFSET '.(int)$offset;$stmt=db()->prepare($sql);$stmt->execute($params);$cars=$stmt->fetchAll();$hasMore=count($cars)>$pageSize;if($hasMore)array_pop($cars);
 $favorites=[];if($uid=(int)(current_user()['id']??0)){$fav=db()->prepare('SELECT car_id FROM wishlist WHERE user_id=?');$fav->execute([$uid]);$favorites=array_map('intval',array_column($fav->fetchAll(),'car_id'));}
 ob_start();foreach($cars as $car):$saved=in_array((int)$car['id'],$favorites,true);?>
 <article class="car-card"><a href="<?=e(url('index.php?page=car&id='.$car['id'].($start!==''?'&start_at='.urlencode($start).'&end_at='.urlencode($end):'').($pickupArea!==''?'&pickup_area='.urlencode($pickupArea):'')))?>" class="car-image"><img loading="lazy" src="<?=e(car_image($car))?>" alt="<?=e($car['brand_name'].' '.$car['model'])?>"><span class="car-category"><?=e($car['category_name'])?></span></a>
@@ -47,4 +49,4 @@ ob_start();foreach($cars as $car):$saved=in_array((int)$car['id'],$favorites,tru
 <div class="car-meta"><span><?=e($car['transmission'])?></span><span><?=e($car['seats'])?> seats</span><span><?=e($car['fuel_type'])?></span></div>
 <div class="car-host-line"><span class="car-rating">★ <?=e($car['car_rating']?:'New')?></span><span class="car-location"><i class="fa-solid fa-location-dot"></i> <?=e($car['city_name']?:'India · host pickup')?></span></div>
 <div class="car-price"><strong><?=money($car['daily_rate'])?></strong><span> / day</span><a href="<?=e(url('index.php?page=car&id='.$car['id'].($start!==''?'&start_at='.urlencode($start).'&end_at='.urlencode($end):'').($pickupArea!==''?'&pickup_area='.urlencode($pickupArea):'')))?>">View details <i class="fa-solid fa-arrow-right"></i></a></div></article>
-<?php endforeach;$html=ob_get_clean();json_out(['html'=>$html,'count'=>count($cars),'message'=>count($cars)?'':'No vehicles match the trip and filters.']);
+<?php endforeach;$html=ob_get_clean();json_out(['html'=>$html,'count'=>count($cars),'page'=>$page,'has_more'=>$hasMore,'message'=>count($cars)?'':'No vehicles match the trip and filters.']);

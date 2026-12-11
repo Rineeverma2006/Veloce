@@ -1,0 +1,8 @@
+{
+  "name": "veloce-transactional-mailer",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Asynchronous SMTP outbox worker for the VELOCE PHP application",
+  "engines": { "node": ">=20" },
+  "dependencies": { "mysql2": "^3.14.0", "nodemailer": "^7.0.3" }
+}

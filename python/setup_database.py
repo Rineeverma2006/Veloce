@@ -92,10 +92,10 @@ def split_sql(source: str) -> list[str]:
 
 def main() -> None:
     load_env_file()
-    host = os.getenv("DB_HOST") or os.getenv("TIDB_HOST") or "127.0.0.1"
-    port = int(os.getenv("DB_PORT") or os.getenv("TIDB_PORT") or "3306")
-    user = os.getenv("DB_USER") or os.getenv("TIDB_USER") or "root"
-    password = os.getenv("DB_PASS") or os.getenv("TIDB_PASSWORD") or ""
+    host = os.getenv("TIDB_HOST") or os.getenv("DB_HOST") or "127.0.0.1"
+    port = int(os.getenv("TIDB_PORT") or os.getenv("DB_PORT") or "3306")
+    user = os.getenv("TIDB_USER") or os.getenv("DB_USER") or "root"
+    password = os.getenv("TIDB_PASSWORD") or os.getenv("DB_PASS") or ""
     local = host.lower() in {"localhost", "127.0.0.1", "::1"}
     connection = mysql.connector.connect(
         host=host, port=port, user=user, password=password,

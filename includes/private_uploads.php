@@ -13,7 +13,7 @@ function store_private_image(array $file,string $bucket,int $ownerId):string {
     // A database-backed object store is durable when Veloce runs on a serverless host.
     // Local XAMPP keeps the simple private filesystem store by default.
     $mode=strtolower(getenv('PRIVATE_UPLOAD_MODE')?:'');
-    $remoteHost=getenv('DB_HOST')?:getenv('TIDB_HOST')?:'127.0.0.1';
+    $remoteHost=getenv('TIDB_HOST')?:getenv('DB_HOST')?:'127.0.0.1';
     $remote=!in_array(strtolower($remoteHost),['localhost','127.0.0.1','::1'],true)&&!(getenv('DB_SOCKET')?:'');
     if($mode==='database'||($mode===''&&APP_ENV==='production'&&$remote)){
         $contents=file_get_contents((string)$file['tmp_name']);

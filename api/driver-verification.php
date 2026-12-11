@@ -14,7 +14,7 @@ if(!in_array($licenceType,['LMV','LMV-NT','LMV-TR'],true))$fail('Choose a suppor
 try{$birth=new DateTimeImmutable($dob);$expires=new DateTimeImmutable($expiry);$today=new DateTimeImmutable('today');$age=$birth->diff($today)->y;}catch(Throwable $e){$fail('Enter valid date of birth and licence expiry dates.');}
 if($age<MIN_DRIVER_AGE||$birth>$today)$fail('Drivers must be at least '.MIN_DRIVER_AGE.' years old.');
 if($expires<=$today)$fail('Your driving licence must be valid on the day you submit verification.');
-$pepper=getenv('KYC_PEPPER')?:'local-demo-kyc-hash-change-before-hosting';$licenceHash=hash_hmac('sha256',$licence,$pepper);$idHash=hash_hmac('sha256',$idType.':'.$idNumber,$pepper);
+$pepper=getenv('KYC_PEPPER')?:throw new RuntimeException('KYC_PEPPER must be configured.');$licenceHash=hash_hmac('sha256',$licence,$pepper);$idHash=hash_hmac('sha256',$idType.':'.$idNumber,$pepper);
 $duplicate=db()->prepare('SELECT user_id FROM driver_verifications WHERE (licence_number_hash=? OR government_id_hash=?) AND user_id<>? LIMIT 1');$duplicate->execute([$licenceHash,$idHash,$uid]);if($duplicate->fetch())$fail('Those identity details are already linked to another account. Contact support if this is an error.');
 try{
     $previous=db()->prepare('SELECT id,status FROM driver_verifications WHERE user_id=? ORDER BY id DESC LIMIT 1');$previous->execute([$uid]);$existing=$previous->fetch();

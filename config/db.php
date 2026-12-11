@@ -18,11 +18,12 @@ function db(): PDO {
     static $pdo;
     if (!$pdo) {
         // TiDB's Vercel integration uses TIDB_*; XAMPP uses DB_*.
-        $host=getenv('DB_HOST')?:getenv('TIDB_HOST')?:'127.0.0.1';
-        $port=getenv('DB_PORT')?:getenv('TIDB_PORT')?:'3306';
-        $name=getenv('DB_NAME')?:getenv('TIDB_DATABASE')?:'car_rental';
-        $user=getenv('DB_USER')?:getenv('TIDB_USER')?:'root';
-        $pass=getenv('DB_PASS')?:getenv('TIDB_PASSWORD')?:'';
+        // Marketplace integrations inject TIDB_* while the image has local DB_* defaults.
+        $host=getenv('TIDB_HOST')?:getenv('DB_HOST')?:'127.0.0.1';
+        $port=getenv('TIDB_PORT')?:getenv('DB_PORT')?:'3306';
+        $name=getenv('TIDB_DATABASE')?:getenv('DB_NAME')?:'car_rental';
+        $user=getenv('TIDB_USER')?:getenv('DB_USER')?:'root';
+        $pass=getenv('TIDB_PASSWORD')?:getenv('DB_PASS')?:'';
         $socket=getenv('DB_SOCKET')?:'';
         $options=[
             PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,

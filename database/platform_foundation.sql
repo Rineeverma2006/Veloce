@@ -12,6 +12,21 @@ CREATE TABLE IF NOT EXISTS private_upload_blobs (
   INDEX idx_private_upload_created(created_at)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS mail_outbox (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  recipient_email VARCHAR(190) NOT NULL,
+  subject VARCHAR(190) NOT NULL,
+  template VARCHAR(40) NOT NULL,
+  payload_json JSON NOT NULL,
+  status ENUM('pending','processing','sent','failed') NOT NULL DEFAULT 'pending',
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  available_at DATETIME NOT NULL,
+  last_error VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  sent_at DATETIME NULL,
+  INDEX idx_mail_queue(status,available_at,id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS roles (
   id TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(32) NOT NULL UNIQUE,
@@ -564,7 +579,7 @@ ALTER TABLE coupons ADD COLUMN max_discount DECIMAL(10,2) NULL AFTER min_booking
 
 -- Password: password (demo only); hash is PHP password_hash('password', PASSWORD_DEFAULT).
 INSERT IGNORE INTO users(name,email,password_hash,phone,role,phone_verified_at,email_verified_at)
-VALUES('Demo Host','host@example.com','$2y$12$x5buc13qG7edTCkAXRSMoOo8cA17El0FWj7714oVZLkvUp73SHhqi','+91 90000 00001','host',NOW(),NOW());
+VALUES('Demo Host','host@example.com','$2y$10$IturevcjUGPWYOFGtXNjdO/H/mHnLFWj2TucZ/5.KhGn3HYgMfHHG','+91 90000 00001','host',NOW(),NOW());
 INSERT IGNORE INTO hosts(user_id,display_name,status)
 SELECT id,'Demo Host','approved' FROM users WHERE email='host@example.com';
 INSERT IGNORE INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u JOIN roles r ON r.name=u.role WHERE u.email='host@example.com';

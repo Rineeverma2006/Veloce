@@ -10,3 +10,4 @@
 /share_router.php
 __pycache__/
 *.pyc
+/node_modules/

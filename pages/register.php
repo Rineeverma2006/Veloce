@@ -17,9 +17,9 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         $s->execute([$name,$email,password_hash($pass,PASSWORD_DEFAULT),$phone,$role]);$userId=(int)$pdo->lastInsertId();
         $pdo->prepare('INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE name=?')->execute([$userId,$role]);
         if($role==='host')$pdo->prepare("INSERT INTO hosts(user_id,display_name,status) VALUES(?,?,'draft')")->execute([$userId,$name]);
+        $challenge=create_otp_challenge($userId,'email',$email,'signup');
+        $_SESSION['pending_signup']=['challenge_id'=>$challenge['challenge_id'],'user_id'=>$userId,'email'=>$email,'phone'=>$phone,'role'=>$role,'development_code'=>$challenge['development_code']];
         $pdo->commit();
-        $challenge=create_otp_challenge($userId,'phone',$phone,'signup');
-        $_SESSION['pending_signup']=['challenge_id'=>$challenge['challenge_id'],'phone'=>$phone,'role'=>$role,'development_code'=>$challenge['development_code']];
         audit_event('auth.register','user',$userId,['role'=>$role]);
         go('index.php?page=verify');
     }catch(PDOException $e){if(db()->inTransaction())db()->rollBack();$err=$e->getCode()==='23000'?'That email or phone number already has an account.':'Could not create your account. Import the platform foundation SQL and try again.';}
@@ -35,6 +35,6 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 <label>Indian mobile number<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="98765 43210" value="<?=e($_POST['phone']??'')?>"></label>
 <label>I want to<select name="role"><option value="renter">Rent a car</option><option value="host" <?=($_POST['role']??'')==='host'?'selected':''?>>Host my car</option></select></label>
 <label>Password<input type="password" name="password" minlength="10" required autocomplete="new-password"><small class="detail-copy">Use at least 10 characters.</small></label>
-<button class="btn-gold mt-3">Create account &amp; verify phone <i class="fa-solid fa-arrow-right"></i></button>
+<button class="btn-gold mt-3">Create account &amp; verify email <i class="fa-solid fa-arrow-right"></i></button>
 <p class="mt-3">Already have an account? <a class="muted-link" href="<?=e(url('index.php?page=login'))?>">Sign in</a></p>
 </form></div></section>

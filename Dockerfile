@@ -1,9 +1,10 @@
 FROM dunglas/frankenphp:1-php8.4-alpine
 
-RUN apk add --no-cache ca-certificates mariadb mariadb-client && install-php-extensions pdo_mysql
+RUN apk add --no-cache ca-certificates mariadb mariadb-client nodejs npm && install-php-extensions pdo_mysql mbstring
 WORKDIR /app
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY . /app
+RUN cd /app && npm ci --omit=dev --no-audit --no-fund
 COPY docker/entrypoint.sh /usr/local/bin/veloce-entrypoint
 RUN chmod +x /usr/local/bin/veloce-entrypoint \
     && mkdir -p /run/mysqld /var/lib/mysql \

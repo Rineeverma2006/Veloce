@@ -1,5 +1,9 @@
 :{$PORT:80} {
     root * /app
     encode gzip zstd
+    @static path /assets/*
+    header @static Cache-Control "public, max-age=3600, stale-while-revalidate=604800"
+    @dynamic path *.php
+    header @dynamic Cache-Control "private, no-store"
     php_server
 }
