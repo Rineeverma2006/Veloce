@@ -27,12 +27,5 @@ if($page==='logout'){
 if(!in_array($page,$allowed,true))$page='404';
 if($page==='car'&&empty($_GET['id']))$page='404';
 if($page==='success'&&!current_user())$page='login';
-if($page==='booking'&&!current_user()){
-    $query=['page'=>'booking'];
-    foreach(['car_id','city_id','city','start_at','end_at','rental_type','pickup_area','pickup_option','km_plan_id'] as $key){if(isset($_GET[$key])&&is_scalar($_GET[$key]))$query[$key]=(string)$_GET[$key];}
-    $_SESSION['after_login']='index.php?'.http_build_query($query);
-    $_SESSION['booking_login_notice']='Please log in to book. Your car and trip details will be ready when you return.';
-    header('Location: '.url('index.php?page=login'));exit;
-}
 $title=ucfirst($page==='home'?'Drive the extraordinary':$page);require __DIR__.'/includes/header.php';require __DIR__.'/pages/'.$page.'.php';require __DIR__.'/includes/footer.php';
 if(ob_get_level()>0)ob_end_flush();
