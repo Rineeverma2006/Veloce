@@ -9,7 +9,7 @@ import mysql.connector
 
 def main():
     if len(sys.argv) < 2: raise SystemExit("Usage: python invoice_generator.py BOOKING_ID [output.html]")
-    cfg = dict(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")), database=os.getenv("DB_NAME", "car_rental"), user=os.getenv("DB_USER", "root"), password=os.getenv("DB_PASS", ""))
+    cfg = dict(host=os.getenv("DB_HOST", "127.0.0.1"), port=int(os.getenv("DB_PORT", "3306")), database=os.getenv("DB_NAME", "veloce_demo"), user=os.getenv("DB_USER", "root"), password=os.getenv("DB_PASS", ""))
     conn = mysql.connector.connect(**cfg)
     cur = conn.cursor(dictionary=True)
     cur.execute("""SELECT b.*,u.name,u.email,c.model,br.name brand_name FROM bookings b

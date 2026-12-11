@@ -18,9 +18,8 @@ RUN set -eu; \
     done; \
     if [ "$ready" -ne 1 ]; then cat /tmp/veloce-build-mariadb.log >&2; exit 1; fi; \
     mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root < /app/database/car_rental.sql; \
-    mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root --database=car_rental < /app/database/platform_foundation.sql; \
     mariadb-admin --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root shutdown; \
     wait "$db_pid"; chown -R mysql:mysql /var/lib/mysql
 
-ENV PORT=80 DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=car_rental DB_USER=root DB_PASS= PRIVATE_UPLOAD_DIR=/tmp/veloce-private
+ENV PORT=80 DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=veloce_demo DB_USER=root DB_PASS= PRIVATE_UPLOAD_DIR=/tmp/veloce-private
 ENTRYPOINT ["/usr/local/bin/veloce-entrypoint"]

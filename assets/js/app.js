@@ -20,6 +20,37 @@
   updateMapLink('home-area', 'home-city', 'home-map-link');
   updateMapLink('filter-pickup-area', 'filter-city', 'fleet-map-link');
 
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-save-car]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      const response = await fetch(button.dataset.wishlistUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          car_id: Number(button.dataset.saveCar),
+          csrf: document.querySelector('meta[name="csrf-token"]')?.content || ''
+        })
+      });
+      const result = await response.json();
+      if (response.status === 401 && result.redirect) {
+        location.href = result.redirect;
+        return;
+      }
+      if (!response.ok) throw new Error(result.message || 'Could not update saved cars.');
+      button.classList.toggle('is-saved', result.saved);
+      button.setAttribute('aria-pressed', String(result.saved));
+      button.setAttribute('aria-label', result.saved ? 'Remove saved car' : 'Save car');
+      button.innerHTML = `<i class="fa-${result.saved ? 'solid' : 'regular'} fa-heart" aria-hidden="true"></i>`;
+      if (document.querySelector('.saved-car-grid') && !result.saved) button.closest('.car-card')?.remove();
+    } catch (error) {
+      window.alert(error.message || 'Could not update saved cars.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   // Live city directory search is kept in the shared asset so it remains
   // available even when browsers block page-level inline scripts.
   const citySearch = $('#city-directory-search');
@@ -145,12 +176,6 @@
     }));
   }
 
-  if (window.Swiper && $('.car-swiper')) new Swiper('.car-swiper', {
-    slidesPerView: 1.1, spaceBetween: 16,
-    navigation: { nextEl: '.swiper-next', prevEl: '.swiper-prev' },
-    breakpoints: { 650: { slidesPerView: 2 }, 1000: { slidesPerView: 3 }, 1250: { slidesPerView: 4 } }
-  });
-
   // Fleet filters always read their own input, especially city, and cancel stale requests.
   const fleetGrid = $('#fleet-grid');
   if (fleetGrid) {
@@ -195,7 +220,7 @@
         if (!response.ok) throw new Error(result.message || 'Could not load the fleet.');
         fleetGrid.innerHTML = result.html || `<div class="empty-state">${result.message || 'No cars match. Try widening your search.'}</div>`;
         const count = $('#result-count');
-        if (count) count.textContent = `${result.count || 0} vehicles available`;
+        if (count) count.textContent = `${result.count || 0} cars shown`;
       } catch (error) {
         if (error.name === 'AbortError') return;
         fleetGrid.innerHTML = `<div class="empty-state">${error.message || 'Could not load the fleet. Please retry.'}</div>`;
@@ -212,70 +237,6 @@
       input.addEventListener('change', scheduleFleetLoad);
     });
     loadFleet();
-  }
-
-  const newsletter = $('.newsletter');
-  newsletter?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const submit = $('button[type="submit"]', newsletter) || $('button', newsletter);
-    if (submit) submit.disabled = true;
-    try {
-      const response = await fetch(newsletter.action, {
-        method: 'POST', body: new FormData(newsletter), headers: { Accept: 'application/json' }
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Could not subscribe.');
-      showToast(result.message || 'You are subscribed.');
-      newsletter.reset();
-    } catch (error) { showToast(error.message); }
-    finally { if (submit) submit.disabled = false; }
-  });
-
-  document.addEventListener('click', async (event) => {
-    const heart = event.target.closest('.heart-btn');
-    if (heart) {
-      event.preventDefault();
-      try {
-        const response = await fetch('api/wishlist.php', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ car_id: heart.dataset.car })
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || 'Please sign in to save a car.');
-        heart.classList.toggle('active', Boolean(result.saved));
-        heart.innerHTML = `<i class="fa-${result.saved ? 'solid' : 'regular'} fa-heart"></i>`;
-        showToast(result.saved ? 'Saved to your garage' : 'Removed from your garage');
-      } catch (error) { showToast(error.message); }
-    }
-    const image = event.target.closest('[data-image]');
-    if (image && $('#main-car-image')) $('#main-car-image').src = image.dataset.image;
-  });
-
-  document.addEventListener('submit', async (event) => {
-    const form = event.target;
-    if (!form.matches('[data-ajax]')) return;
-    event.preventDefault();
-    const button = $('button[type="submit"]', form) || $('button', form);
-    if (button) button.disabled = true;
-    try {
-      const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Something went wrong.');
-      showToast(result.message || 'Done');
-      if (form.dataset.reset === 'true') form.reset();
-      if (result.redirect) setTimeout(() => { location.href = result.redirect; }, 500);
-    } catch (error) { showToast(error.message); }
-    finally { if (button) button.disabled = false; }
-  });
-
-  function showToast(message) {
-    const container = $('#toast-wrap');
-    if (!container) return;
-    const toast = document.createElement('div');
-    toast.className = 'toast-msg';
-    toast.textContent = message;
-    container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3300);
   }
 
   // If a Commons landmark file has moved, use the destination's Wikipedia lead

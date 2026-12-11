@@ -26,7 +26,6 @@ if [ "$ready" -ne 1 ]; then
 fi
 
 mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root < /app/database/car_rental.sql
-mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root --database=car_rental < /app/database/platform_foundation.sql
 mariadb-admin --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root shutdown
 wait "$db_pid"
 chown -R mysql:mysql /var/lib/mysql

@@ -1,35 +1,65 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/booking_pricing.php';
-if($_SERVER['REQUEST_METHOD']!=='POST')json_out(['message'=>'Method not allowed.'],405);verify_csrf();
-if(!current_user()){$_SESSION['after_login']='index.php?page=booking&car_id='.(int)($_POST['car_id']??0);json_out(['message'=>'Sign in before reserving this car.','redirect'=>url('index.php?page=login')],401);}
-$uid=(int)current_user()['id'];$id=(int)($_POST['car_id']??0);$cityId=(int)($_POST['city_id']??0);$startText=trim((string)($_POST['start_at']??''));$endText=trim((string)($_POST['end_at']??''));
-$rental=(string)($_POST['rental_type']??'daily');$pickupOption=(string)($_POST['pickup_option']??'self_pickup');$planId=(int)($_POST['km_plan_id']??0);$pickup=trim((string)($_POST['pickup_location']??''));$pay=(string)($_POST['payment_method']??'card');$outcome=(string)($_POST['payment_outcome']??'success');$code=strtoupper(trim((string)($_POST['coupon_code']??'')));
-if(strlen($pickup)<2||strlen($pickup)>190||!in_array($pay,['card','upi','cash'],true)||!in_array($outcome,['success','failure'],true))json_out(['message'=>'Check the pickup details and payment choice.'],422);
-$driver=db()->prepare("SELECT status,licence_expiry,date_of_birth FROM driver_verifications WHERE user_id=? ORDER BY id DESC LIMIT 1");$driver->execute([$uid]);$verification=$driver->fetch();
-if(!$verification||$verification['status']!=='approved')json_out(['message'=>'An approved driver verification is required before you can reserve.','redirect'=>url('index.php?page=verification')],403);
-$pdo=db();$pdo->beginTransaction();
+require_once __DIR__.'/../includes/session.php';
+require_once __DIR__.'/../includes/functions.php';
+require_once __DIR__.'/../includes/booking_pricing.php';
+
+if($_SERVER['REQUEST_METHOD']!=='POST')json_out(['message'=>'Method not allowed.'],405);
+verify_csrf();
+$carId=(int)($_POST['car_id']??0);
+$startText=trim((string)($_POST['start_at']??''));
+$endText=trim((string)($_POST['end_at']??''));
+if(!current_user()){
+    $_SESSION['after_login']='index.php?page=booking&car_id='.$carId.'&start_at='.urlencode($startText).'&end_at='.urlencode($endText);
+    json_out(['message'=>'Login to continue with this booking.','redirect'=>url('index.php?page=login')],401);
+}
+$pickup=trim((string)($_POST['pickup_location']??''));
+$paymentMethod=(string)($_POST['payment_method']??'');
+$couponCode=strtoupper(trim((string)($_POST['coupon_code']??'')));
+if(strlen($pickup)<2||strlen($pickup)>190||!in_array($paymentMethod,['upi','card','cash'],true))json_out(['message'=>'Check the pickup location and simulated payment method.'],422);
+$start=booking_datetime($startText);
+$end=booking_datetime($endText);
+if(!$start||!$end)json_out(['message'=>'Choose valid future pick-up and return dates.'],422);
+$userId=(int)current_user()['id'];
+$pdo=db();
+$pdo->beginTransaction();
 try{
-    // Lock the vehicle row, then re-check bookings and host blackout dates in the same transaction.
-    $lock=$pdo->prepare("SELECT c.id,c.daily_rate,l.city_id,l.delivery_fee,l.security_deposit FROM cars c LEFT JOIN host_car_listings l ON l.car_id=c.id AND l.verification_status='approved' WHERE c.id=? AND c.status='available' FOR UPDATE");$lock->execute([$id]);$car=$lock->fetch();if(!$car)throw new RuntimeException('This vehicle is no longer available.');
-    $quote=booking_quote($pdo,$id,$cityId,$startText,$endText,$rental,$pickupOption,$planId,$_POST['addons']??[],$code);
-    if($verification['licence_expiry']<$quote['end']->format('Y-m-d'))throw new RuntimeException('Your licence must remain valid through the full return date.');
-    $busy=$pdo->prepare("SELECT COUNT(*) FROM bookings WHERE car_id=? AND status IN('pending','confirmed','active') AND COALESCE(starts_at,CONCAT(pickup_date,' 00:00:00'))<? AND COALESCE(ends_at,CONCAT(return_date,' 00:00:00'))>? FOR UPDATE");$busy->execute([$id,$quote['end']->format('Y-m-d H:i:s'),$quote['start']->format('Y-m-d H:i:s')]);
-    $blackout=$pdo->prepare('SELECT COUNT(*) FROM car_blackout_dates WHERE car_id=? AND starts_at<? AND ends_at>?');$blackout->execute([$id,$quote['end']->format('Y-m-d H:i:s'),$quote['start']->format('Y-m-d H:i:s')]);if((int)$busy->fetchColumn()||(int)$blackout->fetchColumn())throw new RuntimeException('This car is already reserved or blocked during part of that time.');
-    $drop=$pickup;$status=$outcome==='success'?'pending':'rejected';$tax=$quote['tax'];$total=$quote['total'];$days=$quote['days'];$start=$quote['start'];$end=$quote['end'];$baseDate=$start->format('Y-m-d');$endDate=$end->format('Y-m-d');$coDriver=null;
-    $coPhone=preg_replace('/\D/','',(string)($_POST['codriver_phone']??''));if($coPhone!==''){
-        if(strlen($coPhone)===12&&str_starts_with($coPhone,'91'))$coPhone=substr($coPhone,2);if(!preg_match('/^[6-9][0-9]{9}$/',$coPhone))throw new RuntimeException('Enter a valid co-driver Indian mobile number.');
-        $cq=$pdo->prepare("SELECT u.id,v.id verification_id,v.licence_expiry FROM users u JOIN driver_verifications v ON v.user_id=u.id WHERE REPLACE(REPLACE(u.phone,' ',''),'-','')=? AND u.status='active' AND v.status='approved' ORDER BY v.id DESC LIMIT 1");$cq->execute(['+91'.$coPhone]);$coDriver=$cq->fetch();
-        if(!$coDriver||(int)$coDriver['id']===$uid||$coDriver['licence_expiry']<$end->format('Y-m-d'))throw new RuntimeException('The co-driver must have a separate account with approved, current driver verification.');
+    $carLock=$pdo->prepare("SELECT id FROM cars WHERE id=? AND status='available' FOR UPDATE");
+    $carLock->execute([$carId]);
+    if(!$carLock->fetch())throw new RuntimeException('This car is no longer available. Choose another car.');
+    $userQuery=$pdo->prepare("SELECT status FROM users WHERE id=? FOR UPDATE");
+    $userQuery->execute([$userId]);
+    $account=$userQuery->fetch();
+    if(!$account||$account['status']!=='active')throw new RuntimeException('This account is unavailable. Contact the administrator.');
+    $verificationQuery=$pdo->prepare("SELECT status,licence_expiry FROM driver_verifications WHERE user_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE");
+    $verificationQuery->execute([$userId]);
+    $verification=$verificationQuery->fetch();
+    if(!$verification||$verification['status']!=='approved'||$verification['licence_expiry']<$end->format('Y-m-d'))throw new RuntimeException('Your driving licence needs current admin approval before booking.',403);
+    $quote=booking_quote($pdo,$carId,$startText,$endText,$couponCode);
+    $overlap=$pdo->prepare("SELECT id FROM bookings WHERE car_id=? AND status IN('pending','confirmed') AND starts_at<? AND ends_at>? FOR UPDATE");
+    $overlap->execute([$carId,$end->format('Y-m-d H:i:s'),$start->format('Y-m-d H:i:s')]);
+    if($overlap->fetch())throw new RuntimeException('This car is not available for those dates. Choose another date range.');
+    if($quote['coupon']){
+        $couponUpdate=$pdo->prepare('UPDATE coupons SET uses=uses+1 WHERE id=? AND active=1 AND (max_uses IS NULL OR uses<max_uses)');
+        $couponUpdate->execute([$quote['coupon']['id']]);
+        if($couponUpdate->rowCount()!==1)throw new RuntimeException('That coupon has reached its usage limit.');
     }
-    $insert=$pdo->prepare("INSERT INTO bookings(user_id,car_id,city_id,rental_type,starts_at,ends_at,km_plan_id,pickup_option,codriver_user_id,pickup_date,return_date,pickup_location,dropoff_location,days,base_amount,addons_amount,delivery_fee,deposit_amount,discount_amount,promo_code,tax_amount,gst_amount,total_amount,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-    $insert->execute([$uid,$id,$cityId,$rental,$start->format('Y-m-d H:i:s'),$end->format('Y-m-d H:i:s'),$planId,$pickupOption,$coDriver['id']??null,$baseDate,$endDate,$pickup,$drop,$days,$quote['base'],$quote['addons'],$quote['delivery'],$quote['deposit'],$quote['discount'],$quote['coupon']?$code:null,$tax,$tax,$total,$status]);$bookingId=(int)$pdo->lastInsertId();
-    if($coDriver){$pdo->prepare('INSERT INTO co_drivers(booking_id,user_id,verification_id,status) VALUES(?,?,?,\'approved\')')->execute([$bookingId,$coDriver['id'],$coDriver['verification_id']]);}
-    foreach($quote['valid_addons'] as $addon){$stmt=$pdo->prepare('INSERT INTO booking_addons(booking_id,addon_id,quantity,unit_price) VALUES(?,?,?,?)');$stmt->execute([$bookingId,$addon['id'],$days,$addon['daily_rate']]);}
-    if($quote['coupon']&&$outcome==='success')$pdo->prepare('UPDATE coupons SET uses=uses+1 WHERE id=?')->execute([$quote['coupon']['id']]);
-    $paymentStatus=$outcome==='success'?'simulated':'failed';$ref='TEST-'.strtoupper(bin2hex(random_bytes(6)));
-    $pdo->prepare('INSERT INTO payments(booking_id,amount,method,status,transaction_ref) VALUES(?,?,?,?,?)')->execute([$bookingId,$total,$pay,$paymentStatus,$ref]);
-    if($outcome==='success')$pdo->prepare('INSERT INTO notifications(user_id,type,title,body,action_url) VALUES(?,?,?,?,?)')->execute([$uid,'booking_created','Reservation received','Your reservation request #'.$bookingId.' is saved. The host will confirm it.','index.php?page=dashboard']);
-    $pdo->commit();audit_event($outcome==='success'?'booking.created':'payment.test_failed','booking',$bookingId,['method'=>$pay,'rental_type'=>$rental]);
-    $_SESSION['last_booking']=$bookingId;json_out(['message'=>$outcome==='success'?'Reservation created. Payment is simulated.':'The simulated payment failed; no reservation was confirmed.','redirect'=>url($outcome==='success'?'index.php?page=success&id='.$bookingId:'index.php?page=payment-failed&id='.$bookingId)]);
-}catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();json_out(['message'=>$e->getMessage()],422);}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Booking creation error: '.$e->getMessage());json_out(['message'=>'Reservation could not be saved. Refresh and try again.'],500);}
+    $insert=$pdo->prepare("INSERT INTO bookings(user_id,car_id,starts_at,ends_at,pickup_date,return_date,pickup_location,dropoff_location,days,base_amount,addons_amount,discount_amount,promo_code,tax_amount,gst_amount,deposit_amount,total_amount,status) VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,'pending')");
+    $insert->execute([$userId,$carId,$start->format('Y-m-d H:i:s'),$end->format('Y-m-d H:i:s'),$start->format('Y-m-d'),$end->format('Y-m-d'),$pickup,$pickup,$quote['days'],$quote['base'],$quote['discount'],$quote['coupon']?$couponCode:null,$quote['tax'],$quote['tax'],$quote['deposit'],$quote['total']]);
+    $bookingId=(int)$pdo->lastInsertId();
+    $reference='DEMO-'.strtoupper(bin2hex(random_bytes(6)));
+    $payment=$pdo->prepare("INSERT INTO payments(booking_id,amount,method,status,transaction_ref) VALUES(?,?,?,'simulated',?)");
+    $payment->execute([$bookingId,$quote['total'],$paymentMethod,$reference]);
+    $pdo->commit();
+    audit_event('booking.created','booking',$bookingId,['payment_method'=>$paymentMethod]);
+    $_SESSION['last_booking']=$bookingId;
+    json_out(['message'=>'Booking saved. Payment was simulated.','redirect'=>url('index.php?page=success&id='.$bookingId)]);
+}catch(RuntimeException $exception){
+    if($pdo->inTransaction())$pdo->rollBack();
+    $status=$exception->getCode()===403?403:422;
+    json_out(['message'=>$exception->getMessage(),'redirect'=>$status===403?url('index.php?page=verification'):null],$status);
+}catch(Throwable $exception){
+    if($pdo->inTransaction())$pdo->rollBack();
+    error_log('Booking creation error: '.$exception->getMessage());
+    json_out(['message'=>'The booking could not be saved. Check the database setup and try again.'],500);
+}
