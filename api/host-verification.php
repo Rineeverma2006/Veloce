@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/private_uploads.php';require_once __DIR__.'/../includes/mailer.php';
-require_role('host');if($_SERVER['REQUEST_METHOD']!=='POST')go('index.php?page=verification');verify_csrf();
+require_role('host');if($_SERVER['REQUEST_METHOD']!=='POST')go('index.php?page=host-verification');verify_csrf();
 $uid=(int)current_user()['id'];$name=trim((string)($_POST['display_name']??''));$idType=(string)($_POST['government_id_type']??'');
 $idNumber=strtoupper(preg_replace('/[^A-Z0-9]/','',(string)($_POST['government_id_number']??'')));$pan=strtoupper(preg_replace('/[^A-Z0-9]/','',(string)($_POST['pan_number']??'')));
 $account=preg_replace('/\s+/','',(string)($_POST['bank_account']??''));$ifsc=strtoupper(preg_replace('/\s+/','',(string)($_POST['bank_ifsc']??'')));
-$fail=function(string $message):never{$_SESSION['verification_flash']=$message;go('index.php?page=verification');};
+$fail=function(string $message):never{$_SESSION['verification_flash']=$message;go('index.php?page=host-verification');};
 if(strlen($name)<2||!in_array($idType,['aadhaar','passport','voter_id'],true)||strlen($idNumber)<6||strlen($idNumber)>24)$fail('Enter a display name and valid supported government ID.');
 if(!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]$/',$pan))$fail('Enter a valid 10-character PAN number.');
 if(!preg_match('/^[0-9]{9,18}$/',$account)||!preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/',$ifsc))$fail('Check the bank account number and IFSC code.');
@@ -19,5 +19,5 @@ try{
     $existing=db()->prepare('SELECT id FROM host_kyc WHERE host_id=?');$existing->execute([$host['id']]);$kycId=$existing->fetchColumn();
     if($kycId){$q=db()->prepare("UPDATE host_kyc SET government_id_type=?,government_id_hash=?,pan_hash=?,government_id_path=?,pan_path=?,address_proof_path=?,selfie_path=?,bank_account_encrypted=?,bank_ifsc=?,status='pending',remarks=NULL,reviewer_admin_id=NULL,reviewed_at=NULL,submitted_at=UTC_TIMESTAMP() WHERE host_id=?");$q->execute([$idType,$idHash,$panHash,$paths['government_id'],$paths['pan'],$paths['address_proof'],$paths['selfie'],$encrypted,$ifsc,$host['id']]);$kycId=(int)$kycId;}
     else{$q=db()->prepare("INSERT INTO host_kyc(host_id,government_id_type,government_id_hash,pan_hash,government_id_path,pan_path,address_proof_path,selfie_path,bank_account_encrypted,bank_ifsc,status) VALUES(?,?,?,?,?,?,?,?,?,?,'pending')");$q->execute([$host['id'],$idType,$idHash,$panHash,$paths['government_id'],$paths['pan'],$paths['address_proof'],$paths['selfie'],$encrypted,$ifsc]);$kycId=(int)db()->lastInsertId();}
-    audit_event('verification.host_submitted','host_kyc',$kycId);queue_user_email($uid,'Host verification submitted · VELOCE','notice',['heading'=>'Host verification submitted','message'=>'Your host identity details are in the manual review queue.']);$_SESSION['verification_flash']='Host KYC submitted. Your vehicles can go live after the review team approves your profile.';go('index.php?page=verification');
+    audit_event('verification.host_submitted','host_kyc',$kycId);queue_user_email($uid,'Host verification submitted · VELOCE','notice',['heading'=>'Host verification submitted','message'=>'Your host identity details are in the manual review queue.']);$_SESSION['verification_flash']='Submitted for verification. Your host documents are waiting for manual review.';go('index.php?page=host-verification');
 }catch(Throwable $e){error_log('Host KYC error: '.$e->getMessage());$fail($e instanceof RuntimeException?$e->getMessage():'Could not securely save host documents.');}

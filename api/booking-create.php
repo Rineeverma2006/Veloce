@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/booking_pricing.php';require_once __DIR__.'/../includes/mailer.php';
+require_once __DIR__.'/../includes/session.php';require_once __DIR__.'/../includes/functions.php';require_once __DIR__.'/../includes/booking_pricing.php';require_once __DIR__.'/../includes/mailer.php';require_once __DIR__.'/../includes/invoices.php';
 if($_SERVER['REQUEST_METHOD']!=='POST')json_out(['message'=>'Method not allowed.'],405);verify_csrf();
 $signedIn=current_user();$uid=(int)($signedIn['id']??0);$newAccount=null;
+if(!$signedIn){$carId=max(0,(int)($_POST['car_id']??0));$destination='index.php?page=booking&car_id='.$carId;foreach(['start_at','end_at','city_id','pickup_area'] as $key)if(isset($_POST[$key])&&is_scalar($_POST[$key]))$destination.='&'.$key.'='.rawurlencode((string)$_POST[$key]);set_auth_destination($destination);$_SESSION['auth_notice']='Please log in to book. Your car and trip details are saved.';json_out(['message'=>'Please log in to book.','redirect'=>url('index.php?page=login&required=1')],401);}
 $guestName=trim((string)($_POST['guest_name']??''));$guestEmail=strtolower(trim((string)($_POST['guest_email']??'')));$guestDigits=preg_replace('/\D/','',(string)($_POST['guest_phone']??''));$guestPassword=(string)($_POST['guest_password']??'');
 if(!$signedIn){
     if(strlen($guestDigits)===12&&str_starts_with($guestDigits,'91'))$guestDigits=substr($guestDigits,2);
@@ -38,9 +39,9 @@ try{
     if($quote['coupon']&&$outcome==='success')$pdo->prepare('UPDATE coupons SET uses=uses+1 WHERE id=?')->execute([$quote['coupon']['id']]);
     $paymentStatus=$outcome==='success'?'simulated':'failed';$ref='TEST-'.strtoupper(bin2hex(random_bytes(6)));
     $pdo->prepare('INSERT INTO payments(booking_id,amount,method,status,transaction_ref) VALUES(?,?,?,?,?)')->execute([$bookingId,$total,$pay,$paymentStatus,$ref]);
-    if($outcome==='success')$pdo->prepare('INSERT INTO notifications(user_id,type,title,body,action_url) VALUES(?,?,?,?,?)')->execute([$uid,'booking_created','Booking confirmed','Your booking #'.$bookingId.' is confirmed and saved in My bookings.','index.php?page=dashboard']);
+    if($outcome==='success'){$noticeBody=($car['brand_name'].' '.$car['model']).' · '.$start->format('d M Y, H:i').' to '.$end->format('d M Y, H:i').'. Booking ID #V'.str_pad((string)$bookingId,6,'0',STR_PAD_LEFT).'.';$pdo->prepare('INSERT INTO notifications(user_id,type,title,body,action_url) VALUES(?,?,?,?,?)')->execute([$uid,'booking_created','Booking confirmed',$noticeBody,'index.php?page=dashboard&booking_id='.$bookingId]);}
     $pdo->commit();audit_event($outcome==='success'?'booking.created':'payment.test_failed','booking',$bookingId,['method'=>$pay,'rental_type'=>$rental]);
     if($newAccount){session_regenerate_id(true);$_SESSION['user']=$newAccount;$_SESSION['login_transition']=true;}
-    if($outcome==='success')queue_user_email($uid,'Booking confirmed · VELOCE','booking',['heading'=>'Your drive is confirmed','message'=>'Your booking #'.$bookingId.' is confirmed and saved to My bookings.','details'=>($car['brand_name'].' '.$car['model'])."\n".$start->format('d M Y, H:i').' – '.$end->format('d M Y, H:i')."\nPickup: ".$pickup."\nTotal: ₹".number_format($total,0,'.',',')]);
+    if($outcome==='success')queue_booking_confirmation($bookingId);
     $_SESSION['last_booking']=$bookingId;json_out(['message'=>$outcome==='success'?'Booking confirmed. Your profile is ready. Payment is simulated.':'The simulated payment failed; no reservation was confirmed.','redirect'=>url($outcome==='success'?'index.php?page=success&id='.$bookingId:'index.php?page=payment-failed&id='.$bookingId)]);
 }catch(RuntimeException $e){if($pdo->inTransaction())$pdo->rollBack();json_out(['message'=>$e->getMessage()],422);}catch(PDOException $e){if($pdo->inTransaction())$pdo->rollBack();if($e->getCode()==='23000')json_out(['message'=>'That email or mobile already has an account. Re-enter the account password in the booking form and try again.'],409);error_log('Booking database error: '.$e->getMessage());json_out(['message'=>'Reservation could not be saved. Please try again.'],500);}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();error_log('Booking creation error: '.$e->getMessage());json_out(['message'=>'Reservation could not be saved. Refresh and try again.'],500);}

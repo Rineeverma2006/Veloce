@@ -2,6 +2,10 @@
 declare(strict_types=1);
 const APP_NAME='VELOCE';
 if(!defined('BASE_URL')) define('BASE_URL',rtrim(getenv('BASE_URL')?:'','/')); // Use /car-rental for the standard XAMPP folder.
+if(!defined('APP_URL')) {
+    $appUrl=rtrim(trim(getenv('APP_URL')?:''),'/');
+    define('APP_URL',filter_var($appUrl,FILTER_VALIDATE_URL)&&in_array(strtolower((string)parse_url($appUrl,PHP_URL_SCHEME)),['http','https'],true)?$appUrl:'');
+}
 const CURRENCY='₹';
 const TAX_RATE=0.18;
 const UPLOAD_MAX_BYTES=5000000;

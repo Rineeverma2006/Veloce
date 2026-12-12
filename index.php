@@ -18,14 +18,20 @@ set_exception_handler(static function(Throwable $error):void{
 require_once __DIR__.'/includes/session.php';require_once __DIR__.'/includes/functions.php';
 $page=(string)($_GET['page']??'home');
 $removed=['services','gallery','notifications','cities','locations','trip','city','airport'];
-$allowed=['home','fleet','car','booking','success','payment-failed','about','contact','help','ticket','login','register','verify','verification','host-verification','forgot','dashboard','host','terms','privacy','blogs','logout','404'];
+$allowed=['home','fleet','car','booking','success','payment-failed','about','contact','help','ticket','login','register','verify','verify-email','verification','host-verification','forgot','dashboard','host','terms','privacy','blogs','logout','404'];
 if(in_array($page,$removed,true))$page='404';
 if($page==='logout'){
-    if($_SERVER['REQUEST_METHOD']==='POST')verify_csrf();
-    $_SESSION=[];session_destroy();header('Location: '.url('index.php'));exit;
+    if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);header('Allow: POST');exit('Use the sign-out button to end your session.');}
+    verify_csrf();$_SESSION=[];if(ini_get('session.use_cookies')){$params=session_get_cookie_params();setcookie(session_name(),'',time()-42000,$params['path'],$params['domain'],$params['secure'],$params['httponly']);}session_destroy();header('Location: '.url('index.php'));exit;
 }
 if(!in_array($page,$allowed,true))$page='404';
 if($page==='car'&&empty($_GET['id']))$page='404';
-if($page==='success'&&!current_user())$page='login';
+$protected=['success','payment-failed','dashboard','host','ticket','booking'];
+if(in_array($page,$protected,true)&&!current_user()){
+    $query=['page'=>$page];foreach(['id','booking_id','car_id','city_id','tab','status','start_at','end_at','pickup_area','location','pickup','dropoff'] as $key)if(isset($_GET[$key])&&is_scalar($_GET[$key]))$query[$key]=(string)$_GET[$key];
+    set_auth_destination('index.php?'.http_build_query($query,'','&',PHP_QUERY_RFC3986));
+    $_SESSION['auth_notice']=$page==='booking'?'Please log in to book. Your car and trip details are saved.':'Please sign in to continue. You will return to the page you requested.';
+    go('index.php?page=login&required=1');
+}
 $title=ucfirst($page==='home'?'Drive the extraordinary':$page);require __DIR__.'/includes/header.php';require __DIR__.'/pages/'.$page.'.php';require __DIR__.'/includes/footer.php';
 if(ob_get_level()>0)ob_end_flush();

@@ -2,24 +2,87 @@
 declare(strict_types=1);
 require_once __DIR__.'/../config/db.php';
 function e(mixed $v):string{return htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-function url(string $p=''):string{return BASE_URL.'/'.ltrim($p,'/');}
+function verification_status_label(string $status):string{return match($status){'approved'=>'Verified','pending'=>'Submitted for verification','submitted'=>'Submitted for verification','under_review'=>'Under review','not_submitted'=>'Not submitted','changes_requested'=>'Changes requested',default=>ucwords(str_replace('_',' ',$status))};}
+function url(string $p=''):string{return (APP_URL!==''?APP_URL:BASE_URL).'/'.ltrim($p,'/');}
 function go(string $p):never{header('Location: '.url($p));exit;}
+/** Accept only known local pages and query fields before saving a post-login return path. */
+function safe_auth_destination(string $candidate):?string{
+    if($candidate===''||str_contains($candidate,"\r")||str_contains($candidate,"\n")||str_starts_with($candidate,'//'))return null;
+    $parts=parse_url($candidate);if($parts===false||isset($parts['scheme'])||isset($parts['host'])||isset($parts['fragment']))return null;
+    $path=ltrim((string)($parts['path']??''),'/');if($path!=='index.php')return null;
+    parse_str((string)($parts['query']??''),$query);$page=(string)($query['page']??'');
+    $allowed=['home','dashboard','host','ticket','success','payment-failed','verification','host-verification','booking'];if(!in_array($page,$allowed,true))return null;
+    $safe=['page'=>$page];
+    foreach(['id','booking_id','car_id','city_id','tab','status','start_at','end_at','pickup_area','location','pickup','dropoff'] as $key){if(!isset($query[$key])||!is_scalar($query[$key]))continue;$value=(string)$query[$key];
+        if($key==='id'&&ctype_digit($value)&&(int)$value>0)$safe[$key]=(string)(int)$value;
+        elseif($key==='booking_id'&&ctype_digit($value)&&(int)$value>0)$safe[$key]=(string)(int)$value;
+        elseif(in_array($key,['car_id','city_id'],true)&&ctype_digit($value)&&(int)$value>0)$safe[$key]=(string)(int)$value;
+        elseif(in_array($key,['start_at','end_at'],true)&&preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/',$value))$safe[$key]=$value;
+        elseif(in_array($key,['pickup','dropoff'],true)&&preg_match('/^\\d{4}-\\d{2}-\\d{2}$/',$value))$safe[$key]=$value;
+        elseif(in_array($key,['pickup_area','location'],true)&&strlen($value)<=190&&!str_contains($value,"\r")&&!str_contains($value,"\n"))$safe[$key]=$value;
+        elseif($key==='tab'&&in_array($value,['bookings','favorites','profile','overview','users','messages','reviews','coupons','cars'],true))$safe[$key]=$value;
+        elseif($key==='status'&&in_array($value,['upcoming','active','past','cancelled','all'],true))$safe[$key]=$value;
+    }
+    return 'index.php?'.http_build_query($safe,'','&',PHP_QUERY_RFC3986);
+}
+function set_auth_destination(string $candidate):void{$safe=safe_auth_destination($candidate);if($safe!==null)$_SESSION['after_login']=$safe;}
+function take_auth_destination(string $fallback='index.php?page=home'):string{
+    $candidate=(string)($_SESSION['after_login']??'');unset($_SESSION['after_login']);
+    if($candidate==='')$candidate=(string)($_GET['next']??'');
+    return safe_auth_destination($candidate)??$fallback;
+}
 function csrf():string{if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));return $_SESSION['csrf'];}
 function verify_csrf():void{if(!hash_equals($_SESSION['csrf']??'',$_POST['csrf']??'')){http_response_code(419);exit('Session expired. Refresh and try again.');}}
 function current_user():?array{return $_SESSION['user']??null;}
+function configured_admin_email():string{return strtolower(trim((string)(getenv('ADMIN_EMAIL')?:'')));}
+/** Promote only the configured, already verified account. */
+function promote_configured_admin(int $userId):bool{
+    $adminEmail=configured_admin_email();if($userId<1||$adminEmail===''||!filter_var($adminEmail,FILTER_VALIDATE_EMAIL))return false;
+    $q=db()->prepare('SELECT id,email,email_verified_at,status,role FROM users WHERE id=?');$q->execute([$userId]);$user=$q->fetch();
+    if(!$user||$user['status']!=='active'||strtolower((string)$user['email'])!==$adminEmail||empty($user['email_verified_at']))return false;
+    if($user['role']!=='admin'){
+        $pdo=db();$pdo->beginTransaction();
+        try{$pdo->prepare("UPDATE users SET role='admin' WHERE id=?")->execute([$userId]);$pdo->prepare('DELETE ur FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.name<>\'admin\'')->execute([$userId]);$pdo->prepare("INSERT IGNORE INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE name='admin'")->execute([$userId]);$pdo->commit();}
+        catch(Throwable $error){if($pdo->inTransaction())$pdo->rollBack();throw $error;}
+    }
+    return true;
+}
 function require_user():void{
     $user=current_user();
-    if(!$user){if(($_GET['page']??'')==='booking'&&!empty($_GET['car_id']))$_SESSION['after_login']='index.php?page=booking&car_id='.(int)$_GET['car_id'];go('index.php?page=login');}
+    if(!$user){$requested=(string)($_SERVER['REQUEST_URI']??'');$path=parse_url($requested,PHP_URL_PATH);$query=parse_url($requested,PHP_URL_QUERY);$candidate=basename((string)$path)==='index.php'?'index.php'.($query?'?'.$query:''):'';set_auth_destination($candidate);$_SESSION['auth_notice']=($_GET['page']??'')==='booking'?'Please log in to book. Your car and trip details are saved.':'Please sign in to continue. You will return to the page you requested.';go('index.php?page=login&required=1');}
     $q=db()->prepare('SELECT status,role FROM users WHERE id=?');$q->execute([(int)$user['id']]);$record=$q->fetch();
     if(!$record||$record['status']!=='active'){unset($_SESSION['user']);session_regenerate_id(true);go('index.php?page=login&blocked=1');}
     $_SESSION['user']['role']=$record['role'];
 }
 function require_role(string ...$roles):void{require_user();if(!in_array($_SESSION['user']['role']??'renter',$roles,true)){http_response_code(403);exit('This area is not available to your account role.');}}
+function admin_master_session_valid():bool{
+    $email=strtolower(trim((string)($_SESSION['admin_master_email']??'')));
+    $proof=(string)($_SESSION['admin_master_proof']??'');
+    $password=(string)(getenv('ADMIN_ACCESS_PASSWORD')?:'');
+    return $password!==''&&filter_var($email,FILTER_VALIDATE_EMAIL)&&$proof!==''&&hash_equals(hash_hmac('sha256',$email,$password),$proof);
+}
+function current_admin_email():string{
+    return strtolower(trim((string)($_SESSION['admin']['email']??configured_admin_email())));
+}
 function require_admin():void{
-    if(empty($_SESSION['admin']['id']))go('admin/index.php');
-    $q=db()->prepare('SELECT name,email,role,active FROM admins WHERE id=?');$q->execute([(int)$_SESSION['admin']['id']]);$admin=$q->fetch();
-    if(!$admin||!(int)$admin['active']){unset($_SESSION['admin']);session_regenerate_id(true);go('admin/index.php');}
-    $_SESSION['admin']=array_merge(['id'=>(int)$_SESSION['admin']['id']],$admin);
+    if(admin_master_session_valid()){
+        $email=strtolower(trim((string)$_SESSION['admin_master_email']));$pdo=db();
+        $q=$pdo->prepare('SELECT id,name,email,role,active FROM admins WHERE LOWER(email)=? LIMIT 1');$q->execute([$email]);$admin=$q->fetch();
+        if(!$admin){$name=substr((string)strstr($email,'@',true),0,120)?:'VELOCE Admin';$randomHash=password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT);$pdo->prepare("INSERT INTO admins(name,email,password_hash,role,active) VALUES(?,?,?,'super_admin',1)")->execute([$name,$email,$randomHash]);$q->execute([$email]);$admin=$q->fetch();}
+        elseif((int)$admin['active']!==1){$pdo->prepare("UPDATE admins SET active=1,role='super_admin' WHERE id=?")->execute([$admin['id']]);$admin['active']=1;$admin['role']='super_admin';}
+        if(!$admin){http_response_code(403);exit('Administrator identity could not be prepared.');}
+        $_SESSION['admin']=['id'=>(int)$admin['id'],'name'=>$admin['name'],'email'=>$admin['email'],'role'=>'super_admin'];
+    }else{
+        $user=current_user();
+        if(!$user){$_SESSION['admin_after_login']=true;$_SESSION['auth_notice']='Sign in with your administrator account to open the control room.';go('admin/login.php');}
+        $userId=(int)$user['id'];
+        if(!promote_configured_admin($userId)){http_response_code(403);exit('Administrator access is limited to the configured administrator account.');}
+        $q=db()->prepare('SELECT id,name,email,role,active FROM admins WHERE email=? LIMIT 1');$q->execute([configured_admin_email()]);$admin=$q->fetch();
+        if(!$admin){$randomHash=password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT);$insert=db()->prepare("INSERT INTO admins(name,email,password_hash,role,active) SELECT name,email,?,'super_admin',1 FROM users WHERE id=? AND role='admin'");$insert->execute([$randomHash,$userId]);$q->execute([configured_admin_email()]);$admin=$q->fetch();}
+        elseif((int)$admin['active']!==1){db()->prepare("UPDATE admins SET active=1,role='super_admin' WHERE id=?")->execute([$admin['id']]);$admin['active']=1;$admin['role']='super_admin';}
+        if(!$admin){http_response_code(403);exit('Administrator identity could not be prepared.');}
+        $_SESSION['admin']=['id'=>(int)$admin['id'],'name'=>$admin['name'],'email'=>$admin['email'],'role'=>'super_admin'];
+    }
     $permission=admin_permission_for_request();
     if($permission!==null&&!admin_has_permission($permission)){http_response_code(403);exit('This administrator role cannot access this area.');}
 }
@@ -33,9 +96,11 @@ function admin_permission_for_request():?string{
     if($script==='car-edit.php')return 'car.manage';
     if($script==='catalog.php')return 'catalog.manage';
     if($script==='action.php')return match((string)($_POST['action']??'')){
-        'booking_status'=>'booking.manage','car_status','car_add'=>'car.manage','user_toggle'=>'user.manage',
-        'message_close'=>'support.manage','review_toggle'=>'review.manage','coupon_add'=>'coupon.manage',default=>'dashboard.read'};
+        'booking_status'=>'booking.manage','car_status','car_add','car_create','car_bulk'=>'car.manage','user_toggle','user_role'=>'user.manage',
+        'message_close'=>'support.manage','review_toggle'=>'review.manage','coupon_add'=>'coupon.manage','announcement_add','announcement_toggle'=>'dashboard.manage',default=>'dashboard.read'};
     if($script==='admin-stats.php')return 'dashboard.read';
+    if($script==='cars.php')return isset($_POST['action'])&&$_POST['action']!=='search'?'car.manage':'car.read';
+    if($script==='announcements.php')return 'dashboard.manage';
     return null;
 }
 function admin_has_permission(string $permission):bool{

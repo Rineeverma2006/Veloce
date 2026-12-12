@@ -33,53 +33,6 @@
     $('#help-faq-empty').hidden = visible > 0;
   });
 
-  // Load only the signed-in user's inbox and mark notifications read in place.
-  const notificationBox = $('#notification-items');
-  const notificationToggle = $('#notification-toggle');
-  if (notificationBox && notificationToggle) {
-    let inboxLoaded = false;
-    const badge = $('#notification-count');
-    const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
-    async function loadNotifications(force = false) {
-      if (inboxLoaded && !force) return;
-      notificationBox.innerHTML = '<p class="notification-empty">Loading your updates…</p>';
-      try {
-        const response = await fetch(notificationBox.dataset.endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || 'Updates could not be loaded.');
-        const unread = Number(data.unread) || 0;
-        badge.hidden = unread < 1;
-        badge.textContent = unread > 9 ? '9+' : String(unread);
-        $('#notification-caption').textContent = unread ? `${unread} unread` : 'All caught up';
-        if (!data.items?.length) notificationBox.innerHTML = '<p class="notification-empty">No updates yet. Booking activity will appear here.</p>';
-        else notificationBox.innerHTML = data.items.map((item) => {
-          const appRoot = new URL('../', notificationBox.dataset.endpoint).href;
-          const rawAction = String(item.action_url || '').replace(/^\/+/, '');
-          const action = /^index\.php(?:[?#]|$)/.test(rawAction) ? new URL(rawAction, appRoot.endsWith('/') ? appRoot : `${appRoot}/`).href : '';
-          return `<article class="notification-item ${item.read_at ? '' : 'is-unread'}" data-notification-id="${Number(item.id)}"><div><strong>${escapeText(item.title)}</strong><p>${escapeText(item.body)}</p><small>${escapeText(item.created_at)}</small></div><div class="notification-actions">${action ? `<a href="${escapeText(action)}">Open</a>` : ''}${!item.read_at ? '<button type="button" data-mark-read>Mark read</button>' : ''}</div></article>`;
-        }).join('');
-        inboxLoaded = true;
-      } catch (error) { notificationBox.innerHTML = `<p class="notification-empty">${escapeText(error.message)}</p>`; }
-    }
-    notificationToggle.addEventListener('show.bs.dropdown', () => loadNotifications());
-    loadNotifications();
-    notificationBox.addEventListener('click', async (event) => {
-      const button = event.target.closest('[data-mark-read]');
-      const item = button?.closest('[data-notification-id]');
-      if (!item) return;
-      button.disabled = true;
-      try {
-        const body = new URLSearchParams({ id: item.dataset.notificationId, csrf: notificationBox.dataset.csrf || '' });
-        const appRoot = new URL('../', notificationBox.dataset.endpoint).href;
-        const readEndpoint = new URL('api/notifications-read.php', appRoot.endsWith('/') ? appRoot : `${appRoot}/`);
-        const response = await fetch(readEndpoint, { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || 'Could not update this notification.');
-        inboxLoaded = false;
-        await loadNotifications(true);
-      } catch (error) { button.disabled = false; showToast(error.message); }
-    });
-  }
 
   // Live city directory search is kept in the shared asset so it remains
   // available even when browsers block page-level inline scripts.
@@ -174,18 +127,6 @@
   document.addEventListener('DOMContentLoaded', finishPreloader, { once: true });
   setTimeout(finishPreloader, 1400);
 
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href]');
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download') || prefersReducedMotion) return;
-    const target = new URL(link.href, location.href);
-    if (target.origin !== location.origin || target.pathname !== location.pathname || target.search === location.search || target.hash) return;
-    const veil = $('#cloud-transition');
-    if (!veil || veil.classList.contains('active')) return;
-    event.preventDefault();
-    try { sessionStorage.setItem('veloce-cloud-arrive', '1'); } catch (_) {}
-    veil.classList.add('active');
-    setTimeout(() => { location.assign(target.href); }, 520);
-  });
   window.addEventListener('scroll', () => $('.site-nav')?.classList.toggle('scrolled', scrollY > 35), { passive: true });
   if (window.AOS) AOS.init({ duration: 800, once: true, offset: 60 });
   if (window.gsap && !prefersReducedMotion) {

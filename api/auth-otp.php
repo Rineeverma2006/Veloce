@@ -42,7 +42,15 @@ try {
         $pepper=getenv('OTP_PEPPER')?:throw new RuntimeException('OTP_PEPPER must be configured.');$valid=hash_equals($challenge['code_hash'],hash_hmac('sha256',$code,$pepper));
         if(!$valid){$pdo->prepare('UPDATE auth_challenges SET attempts=attempts+1 WHERE id=?')->execute([$challengeId]);$pdo->commit();json_out(['message'=>'That code did not match. Check it and try again.'],422);}
         $pdo->prepare('UPDATE auth_challenges SET consumed_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challengeId]);
-        if($challenge['purpose']==='signup'&&$challenge['channel']==='email')$pdo->prepare('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challenge['user_id']]);
+        if($challenge['purpose']==='signup'&&$challenge['channel']==='email'){
+            $pdo->prepare('UPDATE users SET email_verified_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challenge['user_id']]);
+            $adminEmail=configured_admin_email();
+            if($adminEmail!==''&&hash_equals($adminEmail,strtolower((string)$challenge['destination']))){
+                $pdo->prepare("UPDATE users SET role='admin' WHERE id=? AND LOWER(email)=?")->execute([$challenge['user_id'],$adminEmail]);
+                $pdo->prepare("DELETE ur FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.name<>'admin'")->execute([$challenge['user_id']]);
+                $pdo->prepare("INSERT IGNORE INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE name='admin'")->execute([$challenge['user_id']]);
+            }
+        }
         if($challenge['purpose']==='login'&&$challenge['channel']==='phone')$pdo->prepare('UPDATE users SET phone_verified_at=UTC_TIMESTAMP() WHERE id=?')->execute([$challenge['user_id']]);
         $q=$pdo->prepare("SELECT id,name,email,phone,role,status FROM users WHERE id=?");$q->execute([$challenge['user_id']]);$user=$q->fetch();
         if(!$user||$user['status']!=='active'){$pdo->rollBack();json_out(['message'=>'This account is unavailable. Contact support.'],403);}
@@ -50,7 +58,7 @@ try {
         session_regenerate_id(true);$_SESSION['user']=['id'=>(int)$user['id'],'name'=>$user['name'],'email'=>$user['email'],'role'=>$user['role']];$_SESSION['login_transition']=true;unset($_SESSION['pending_signup']);
         if($challenge['purpose']==='signup')queue_user_email((int)$user['id'],'Email verified · VELOCE','notice',['heading'=>'Your email is verified','message'=>'Your VELOCE account is ready. You can now explore and book a car.']);
         audit_event('auth.otp_login','user',(int)$user['id'],['channel'=>$challenge['channel']]);
-        $destination=(string)($_SESSION['after_login']??'index.php?page=dashboard');
+        $destination=$user['role']==='admin'?'admin/dashboard.php':(string)($_SESSION['after_login']??'index.php?page=dashboard');
         if(!preg_match('#^index\.php(?:\?|$)#',$destination))$destination='index.php?page=dashboard';
         unset($_SESSION['after_login'],$_SESSION['booking_login_notice']);
         json_out(['message'=>'Verified. Your garage is ready.','redirect'=>url($destination)]);

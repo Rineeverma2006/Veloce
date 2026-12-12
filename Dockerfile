@@ -20,6 +20,7 @@ RUN set -eu; \
     if [ "$ready" -ne 1 ]; then cat /tmp/veloce-build-mariadb.log >&2; exit 1; fi; \
     mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root < /app/database/car_rental.sql; \
     mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root --database=car_rental < /app/database/platform_foundation.sql; \
+    mariadb --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root --database=car_rental < /app/database/phase3_admin.sql; \
     mariadb-admin --protocol=socket --socket=/run/mysqld/mysqld.sock --user=root shutdown; \
     wait "$db_pid"; chown -R mysql:mysql /var/lib/mysql
 
