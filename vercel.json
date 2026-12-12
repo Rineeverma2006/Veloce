@@ -1,0 +1,17 @@
+{
+  "services": {
+    "veloce-app": {
+      "root": ".",
+      "entrypoint": "Dockerfile",
+      "framework": "container"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "veloce-app"
+      }
+    }
+  ]
+}
